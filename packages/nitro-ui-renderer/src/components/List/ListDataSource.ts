@@ -107,20 +107,7 @@ export class ListDataSource<Types> {
     this.ensureActive()
     const current = this.snapshot.entries
     if (items.length === current.length && this.hasSameIdentities(items, current)) {
-      // The committed order is already unique. Reuse its IDs and compare directly
-      // by index instead of encoding every key again and rebuilding two hash tables.
-      const entries: ListDataSourceEntry<Types>[] = []
-      let nextVersion = this.nextVersion
-      for (let index = 0; index < items.length; index++) {
-        const item = items[index]
-        const old = current[index]
-        if (item === undefined || old === undefined) throw new Error('Missing list item.')
-        this.validateDimensions(item)
-        const version = this.isContentEqual(old.item, item) ? old.version : nextVersion++
-        entries.push({ id: old.id, item: item, version: version })
-      }
-      this.nextVersion = nextVersion
-      this.publish(entries, animated)
+      this.replaceSameOrder(items, current, animated)
       return
     }
     // Without comparators no row can keep its version, so skip the lookup of previous rows.
@@ -265,6 +252,30 @@ export class ListDataSource<Types> {
     }
   }
 
+  private replaceSameOrder(
+    items: readonly ListItem<Types>[],
+    current: readonly ListDataSourceEntry<Types>[],
+    animated: boolean,
+  ): void {
+    // The committed order is already unique. Reuse its IDs and compare directly
+    // by index instead of encoding every key again and rebuilding two hash tables.
+    const entries: ListDataSourceEntry<Types>[] = []
+    const compare = this.config.isContentEqualByType !== undefined
+    let nextVersion = this.nextVersion
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index]
+      const old = current[index]
+      if (item === undefined || old === undefined) throw new Error('Missing list item.')
+      if (!isValidDimension(item.width) || !isValidDimension(item.height)) {
+        throw new RangeError('ListDataSource item dimensions must be finite, non-negative points.')
+      }
+      const version = compare && this.isContentEqual(old.item, item) ? old.version : nextVersion++
+      entries.push({ id: old.id, item: item, version: version })
+    }
+    this.nextVersion = nextVersion
+    this.publish(entries, animated)
+  }
+
   private hasSameIdentities(items: readonly ListItem<Types>[], current: readonly ListDataSourceEntry<Types>[]): boolean {
     for (let index = 0; index < items.length; index++) {
       const item = items[index]
@@ -274,14 +285,10 @@ export class ListDataSource<Types> {
     return true
   }
 
-  private validateDimensions(item: ListItem<Types>): void {
+  private validateItem(item: ListItem<Types>): string {
     if (isValidDimension(item.width) === false || isValidDimension(item.height) === false) {
       throw new RangeError('ListDataSource item dimensions must be finite, non-negative points.')
     }
-  }
-
-  private validateItem(item: ListItem<Types>): string {
-    this.validateDimensions(item)
     return listItemId(item.type, item.key)
   }
 
