@@ -242,7 +242,17 @@ internal class BlurTargetGroup(context: Context) : NitroViewGroup(context) {
     for (index in 0 until views) if (chainRadii[index].isNaN()) chains++ else chainRadii[uniform++] = chainRadii[index]
     java.util.Arrays.sort(chainRadii, 0, uniform)
     for (index in 0 until uniform) if (index == 0 || chainRadii[index] != chainRadii[index - 1]) chains++
+    val wasSharing = sharing
     sharing = if (sharing) chains > LEAVE_CHAINS else chains > SEPARATE_CHAINS
+    // Views that were off the shared chain when the views stopped sharing start over, so that they do not wait to rejoin
+    // when sharing starts again.
+    if (wasSharing && !sharing) {
+      for (kind in layerViews.values) {
+        kind.decided = false
+        kind.isolated = false
+        kind.clearFrames = 0
+      }
+    }
     // Who keeps clear of whom only matters while the views share. It compares every pair, which for 72 views cost the
     // main thread about a millisecond per frame on a Redmi Note 5.
     if (sharing) {
