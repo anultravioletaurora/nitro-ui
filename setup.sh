@@ -1,0 +1,1 @@
+bash .perf-bench/setup.sh
