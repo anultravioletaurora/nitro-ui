@@ -1,0 +1,1 @@
+cd packages/nitro-ui-cli && bun test ./src/apkSelection.test.ts --reporter=junit --reporter-outfile="$EVIDENCE_DIR/junit.xml" > "$EVIDENCE_DIR/test.log" 2>&1; status=$?; grep -E '(pass|fail)|Error|error:' "$EVIDENCE_DIR/test.log" | head -40; echo "exit=$status"; exit $status
