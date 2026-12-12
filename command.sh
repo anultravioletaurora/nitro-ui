@@ -1,0 +1,1 @@
+cd packages/nitro-ui-runtime && bun test ./test/timersGlobals.test.ts 2>&1 | tee "${EVIDENCE_DIR:-/tmp/evidence}/timers.log"; exit ${PIPESTATUS[0]}
