@@ -1,0 +1,1 @@
+cd packages/nitro-ui-cli && bun test ./test/iosPackagesRecord.test.ts --timeout 120000 > "$EVIDENCE_DIR/test.log" 2>&1; code=$?; grep -E '^\[|record keys|\(pass\)|\(fail\)|error:|Expected|Received| pass| fail' "$EVIDENCE_DIR/test.log" | head -80; echo exit $code; exit $code
