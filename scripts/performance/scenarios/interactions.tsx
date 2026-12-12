@@ -90,6 +90,22 @@ export async function prepareSelfSizingInput(drive: DriveInteraction) {
   }
 }
 
+export async function prepareSelection(drive: DriveInteraction) {
+  const input = createRef<TextInputRef>()
+  const value = 'abcdefgh'.repeat(2048)
+  await render(<TextInput multiline ref={input} defaultValue={value} />)
+  return {
+    run: () => drive('selection'),
+    verify: () => {
+      expect(input.current?.text).toBe(value)
+      expect(input.current?.selectedTextRange?.start).toBe(32)
+      expect(input.current?.selectedTextRange?.end).toBe(32)
+      input.current?.setText('edited')
+      expect(input.current?.text).toBe('edited')
+    },
+  }
+}
+
 export async function prepareScroll(drive: DriveInteraction) {
   const icon = ImageFactory.createBlankImage(16, 16, false, { r: 1, g: 0, b: 0 })
   const rows = Array.from({ length: 96 }, (_, index) => (

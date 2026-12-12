@@ -12,6 +12,7 @@ import type { InteractionAction } from './interactionTypes'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
 import { prepareImageSizes, prepareListReplacement, prepareLabelColors } from './rendererUpdates'
 import { prepareDetachViews, prepareImageResize, prepareListEdit, prepareListFirstBind } from './rendererFollowups'
+import { prepareFrameCallbacks, prepareScaleFrames, prepareURLAppend, prepareURLRecord } from './runtimeSweep'
 import { prepareMount, prepareUpdate } from './render'
 import { prepareTextUpdate } from './text'
 
@@ -40,6 +41,11 @@ async function run() {
     ['image-resize', () => prepareImageResize(async () => {
       await waitFor(() => expect(BenchmarkInteraction.hasThumbnail()).toBe(true))
     })],
+    ['url-append', () => prepareURLAppend(false)],
+    ['url-read', () => prepareURLAppend(true)],
+    ['url-record', prepareURLRecord],
+    ['scale', prepareScaleFrames],
+    ['frame-callbacks', prepareFrameCallbacks],
     ['label-colors', prepareLabelColors],
     // The same text updates with each iOS renderer, so one launch shows what core-text saves.
     ['text-update-label', () => prepareTextUpdate('label')],

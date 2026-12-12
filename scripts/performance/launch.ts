@@ -202,11 +202,12 @@ const measuredScenarioNames = [
   'mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update',
   'list-rebind', 'image-sizes', 'list-disjoint',
   'list-first-bind', 'list-edit', 'detach-views', 'list-prefix', 'image-resize',
+  'url-append', 'url-read', 'url-record',
   'box-shadow-mount', 'scroll-view-text-mount',
   'scroll-view-content-update',
 ] as const
 const photoActions = ['images', 'hardware-images'] as const
-const scenarioNames = [...measuredScenarioNames, 'text-input', 'self-sizing-input', 'scroll', ...photoActions] as const
+const scenarioNames = [...measuredScenarioNames, 'text-input', 'self-sizing-input', 'scroll', 'selection', ...photoActions] as const
 type ScenarioName = typeof scenarioNames[number]
 type SdkWindow = z.infer<typeof recordedWindow>
 type NativeInteraction = Awaited<ReturnType<typeof driveInteraction>>
@@ -239,6 +240,9 @@ function suiteMetrics() {
     else if (name === 'detach-views') key = 'detachViews'
     else if (name === 'list-prefix') key = 'listPrefix'
     else if (name === 'image-resize') key = 'imageResize'
+    else if (name === 'url-append') key = 'urlAppend'
+    else if (name === 'url-read') key = 'urlRead'
+    else if (name === 'url-record') key = 'urlRecord'
     else if (name === 'image-sizes') key = 'imageSizes'
     else if (name === 'box-shadow-mount') key = 'boxShadowMount'
     else if (name === 'scroll-view-text-mount') key = 'scrollViewTextMount'
@@ -338,7 +342,7 @@ const receiver = Bun.serve({
           break
         }
         case '/drive': {
-          const request = base.extend({ action: z.enum(['text-input', 'self-sizing-input', 'scroll', ...photoActions]) }).parse(json)
+          const request = base.extend({ action: z.enum(['text-input', 'self-sizing-input', 'scroll', 'selection', ...photoActions]) }).parse(json)
           beginScenario(request.action)
           const record = await driveInteraction(adb, applicationId, request.action)
           const window = recordedWindow.parse(record.window)
