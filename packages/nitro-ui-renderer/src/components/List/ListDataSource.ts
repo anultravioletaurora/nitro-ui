@@ -105,6 +105,11 @@ export class ListDataSource<Types> {
    */
   public replaceData(items: readonly ListItem<Types>[], animated = false): void {
     this.ensureActive()
+    const current = this.snapshot.entries
+    if (items.length === current.length && this.hasSameIdentities(items, current)) {
+      this.replaceSameOrder(items, current, animated)
+      return
+    }
     // Without comparators no row can keep its version, so skip the lookup of previous rows.
     let previous: Map<string, ListDataSourceEntry<Types>> | undefined
     if (this.config.isContentEqualByType !== undefined && this.snapshot.entries.length > 0) {
@@ -245,6 +250,39 @@ export class ListDataSource<Types> {
     if (Number.isInteger(index) === false || index < 0 || index > maximum) {
       throw new RangeError(`ListDataSource index ${index} is outside 0...${maximum}.`)
     }
+  }
+
+  private replaceSameOrder(
+    items: readonly ListItem<Types>[],
+    current: readonly ListDataSourceEntry<Types>[],
+    animated: boolean,
+  ): void {
+    // The committed order is already unique. Reuse its IDs and compare directly
+    // by index instead of encoding every key again and rebuilding two hash tables.
+    const entries: ListDataSourceEntry<Types>[] = []
+    const compare = this.config.isContentEqualByType !== undefined
+    let nextVersion = this.nextVersion
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index]
+      const old = current[index]
+      if (item === undefined || old === undefined) throw new Error('Missing list item.')
+      if (!isValidDimension(item.width) || !isValidDimension(item.height)) {
+        throw new RangeError('ListDataSource item dimensions must be finite, non-negative points.')
+      }
+      const version = compare && this.isContentEqual(old.item, item) ? old.version : nextVersion++
+      entries.push({ id: old.id, item: item, version: version })
+    }
+    this.nextVersion = nextVersion
+    this.publish(entries, animated)
+  }
+
+  private hasSameIdentities(items: readonly ListItem<Types>[], current: readonly ListDataSourceEntry<Types>[]): boolean {
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index]
+      const old = current[index]?.item
+      if (item === undefined || old === undefined || item.type !== old.type || item.key !== old.key) return false
+    }
+    return true
   }
 
   private validateItem(item: ListItem<Types>): string {
