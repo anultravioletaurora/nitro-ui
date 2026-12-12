@@ -1,5 +1,4 @@
 name: iOS Release Harness smoke
-
 on:
   workflow_dispatch:
 
@@ -7,47 +6,44 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
+  compare:
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7
         with:
-          path: app
+          path: baseline
+          ref: 5633dabd869802d76a944743ea12500cabbc9b70
           submodules: recursive
           persist-credentials: false
-
+      - uses: actions/checkout@v7
+        with:
+          path: candidate
+          ref: b48a50ae252da0eff8f8d2133d8368daac253a44
+          submodules: recursive
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-
-      - name: Build the Release example with the shared workloads
+      - name: Build both Release harness apps
         run: |
-          python3 app/scripts/performance/ios/harness/stage.py app
-          cd app
-          bun install
-          cd apps/example
           echo 'ARCHS = arm64' > "$RUNNER_TEMP/simulator.xcconfig"
           export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/simulator.xcconfig"
-          bun run nitro-ui ios --release --build-only > "$RUNNER_TEMP/build.log" 2>&1 || { tail -100 "$RUNNER_TEMP/build.log"; exit 1; }
-
-      - name: Run the Harness workloads three times on iOS 27
+          for arm in baseline candidate; do
+            python3 candidate/scripts/performance/ios/harness/stage.py "$arm" --arm "$arm"
+            (cd "$arm" && bun install && cd apps/example && bun run nitro-ui ios --release --build-only) > "$RUNNER_TEMP/$arm.log" 2>&1 || { tail -100 "$RUNNER_TEMP/$arm.log"; exit 1; }
+          done
+      - name: Measure 32 pairs on one simulator
         run: |
           device=$(xcrun simctl create "Nitro UI Harness" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-0)
           trap 'xcrun simctl delete "$device"' EXIT
           xcrun simctl bootstatus "$device" -b
-          app="app/apps/example/.nitro/build/Build/Products/Release-iphonesimulator/NitroUI Example.app"
-          test -f "$app/main.hbc"
-          id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
-          xcrun simctl install "$device" "$app"
-          python3 app/scripts/performance/ios/harness/run.py "$device" "$id" "$RUNNER_TEMP/harness"
-
+          app="apps/example/.nitro/build/Build/Products/Release-iphonesimulator/NitroUI Example.app"
+          python3 candidate/scripts/performance/ios/harness/paired.py --device "$device" --pairs 32 --baseline "baseline/$app" --candidate "candidate/$app" --output results
+          cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ios-release-harness-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/harness/
-            ${{ runner.temp }}/build.log
-          if-no-files-found: warn
+          name: paired-ios-renderer
+          path: results/
           retention-days: 7
