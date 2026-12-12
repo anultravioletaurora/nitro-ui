@@ -1,0 +1,1 @@
+timeout 1200 bun run bench/console-format-bench.ts
