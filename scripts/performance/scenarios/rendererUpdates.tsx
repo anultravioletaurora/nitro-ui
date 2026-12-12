@@ -18,8 +18,14 @@ export async function prepareListReplacement(disjoint: boolean) {
     }))
   }
   const first = createRef<ViewDefinitionMap['Text']['view']>()
+  // RecyclerView can detach the old row after mounting its replacement. Do not let
+  // the outgoing row clear the new row's ref when the two have different IDs.
+  const final = disjoint ? createRef<ViewDefinitionMap['Text']['view']>() : first
   const renderers: ListRenderers<Rows> = {
-    row: ({ index, item }) => <Text ref={index === 0 ? first : undefined}>{item.data}</Text>,
+    row: ({ index, item }) => {
+      const ref = item.key === '8-0' ? final : first
+      return <Text ref={index === 0 ? ref : undefined}>{item.data}</Text>
+    },
   }
   const source = new ListDataSource<Rows>()
   source.replaceData(rows(0))
@@ -35,9 +41,11 @@ export async function prepareListReplacement(disjoint: boolean) {
         await frame()
       }
     },
-    verify() {
-      expect(first.current?.text).toBe('Row 0 v8')
-      expect(first.current?.parent?.getFrame().height).toBe(24)
+    async verify() {
+      await waitFor(() => {
+        expect(final.current?.text).toBe('Row 0 v8')
+        expect(final.current?.parent?.getFrame().height).toBe(24)
+      })
     },
   }
 }
