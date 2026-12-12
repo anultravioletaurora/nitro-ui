@@ -84,7 +84,13 @@ final class HybridLabel: HybridLabelSpec {
       }
     }
   }
-  var color: Double = 0x000000ff { didSet { needsTextUpdate = true } }
+  private var needsColorUpdate = false
+  var color: Double = 0x000000ff {
+    didSet {
+      if iosRenderer == .label { needsColorUpdate = true }
+      else { needsTextUpdate = true }
+    }
+  }
   var fontSize: Double = 17 { didSet { needsTextUpdate = true } }
   var fontWeight: FontWeight = .regular { didSet { needsTextUpdate = true } }
   var font: String? { didSet { needsTextUpdate = true } }
@@ -101,15 +107,22 @@ final class HybridLabel: HybridLabelSpec {
   var lineCount: Double { Double(view.countLines()) }
 
   func afterUpdate() throws {
-    guard needsTextUpdate else { return }
+    guard needsTextUpdate || needsColorUpdate else { return }
+    guard let rgba = UInt32(exactly: color) else {
+      throw RuntimeError("Text color must be an integer in 0xRRGGBBAA format.")
+    }
+    let textColor = UIColor(rgba: rgba)
+    if !needsTextUpdate {
+      // UILabel applies textColor to the entire attributed string. Its metrics stay the same.
+      view.textColor = textColor
+      needsColorUpdate = false
+      return
+    }
     guard fontSize.isFinite && fontSize > 0 else {
       throw RuntimeError("fontSize must be a positive, finite number.")
     }
     guard let lines = Int(exactly: numberOfLines), lines >= 0 else {
       throw RuntimeError("numberOfLines must be a nonnegative integer.")
-    }
-    guard let rgba = UInt32(exactly: color) else {
-      throw RuntimeError("Text color must be an integer in 0xRRGGBBAA format.")
     }
     if let lineHeight {
       guard lineHeight.isFinite && lineHeight > 0 else {
@@ -129,7 +142,6 @@ final class HybridLabel: HybridLabelSpec {
       let weight = fontWeight.toUIFontWeight()
       resolvedFont = UIFont.systemFont(ofSize: fontSize, weight: weight)
     }
-    let textColor = UIColor(rgba: rgba)
 
     switch iosRenderer {
     case .label:
@@ -161,6 +173,7 @@ final class HybridLabel: HybridLabelSpec {
       lineStyle = style
       showLine(style: style)
     }
+    needsColorUpdate = false
     needsTextUpdate = false
   }
 

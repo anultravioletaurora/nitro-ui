@@ -16,7 +16,6 @@ private constructor(
   override val multiline: Boolean,
   override val nativeState: ViewState,
 ) : HybridTextInputSpec(), NativeView, ViewOperations by nativeState {
-  private var beforeChange: Callback<(TextInputEdit) -> String>? = null
   private var pendingText: String? = null
   private var previous: TextInputChange
   private val textListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
@@ -26,19 +25,6 @@ private constructor(
   init {
     nativeState.bind(this)
     previous = snapshot()
-    editor.decideEdit = { current, proposed ->
-      val callback = beforeChange
-      if (callback == null) proposed
-      else {
-        val edit = TextInputEdit(current, proposed)
-        try {
-          callback.callSync(edit)
-        } catch (error: Throwable) {
-          GlobalErrorHandler.reportError(ErrorSource.UI_CALLBACK, error)
-          current
-        }
-      }
-    }
     editor.onNativeChange = ::didChange
   }
 
@@ -86,7 +72,15 @@ private constructor(
   }
 
   override fun setOnBeforeTextChange(callback: Callback<(TextInputEdit) -> String>?) {
-    beforeChange = callback
+    editor.decideEdit = if (callback == null) null else { current, proposed ->
+      val edit = TextInputEdit(current, proposed)
+      try {
+        callback.callSync(edit)
+      } catch (error: Throwable) {
+        GlobalErrorHandler.reportError(ErrorSource.UI_CALLBACK, error)
+        current
+      }
+    }
   }
 
   override fun focus(): Boolean {

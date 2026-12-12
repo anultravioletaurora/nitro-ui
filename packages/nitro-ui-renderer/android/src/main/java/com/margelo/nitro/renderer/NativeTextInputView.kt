@@ -48,6 +48,10 @@ internal class NativeTextInputView(context: Context) : EditText(context) {
     }
 
   override fun setText(text: CharSequence?, type: TextView.BufferType?) {
+    if (decideEdit == null || applyingText) {
+      super.setText(text, type)
+      return
+    }
     val current = getText()?.toString() ?: ""
     val proposed = text?.toString() ?: ""
     val accepted = acceptedText(current, proposed)
@@ -72,7 +76,7 @@ internal class NativeTextInputView(context: Context) : EditText(context) {
   }
 
   internal fun beginMutation(composing: Boolean = false) {
-    if (composing && compositionStart == null) compositionStart = text.toString()
+    if (composing && decideEdit != null && compositionStart == null) compositionStart = text.toString()
     mutationDepth++
   }
 
@@ -119,6 +123,15 @@ private class DecisionEditable(source: CharSequence, private val editor: NativeT
     sourceStart: Int,
     sourceEnd: Int,
   ): SpannableStringBuilder {
+    // Let the editable splice the range in place when nobody needs a proposed string.
+    if (editor.decideEdit == null || editor.applyingText) {
+      editor.beginMutation()
+      try {
+        return super.replace(start, end, source, sourceStart, sourceEnd)
+      } finally {
+        editor.endMutation()
+      }
+    }
     val current = toString()
     val replacement = source.subSequence(sourceStart, sourceEnd)
     val proposed = current.replaceRange(start, end, replacement)

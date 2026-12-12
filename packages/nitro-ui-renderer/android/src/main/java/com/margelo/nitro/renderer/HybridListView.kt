@@ -384,13 +384,17 @@ class HybridListView private constructor(
     snapshotGeneration += 1
     val previous = items
     val previousById = previous.associateBy { it.descriptor.id }
+    var retained = false
     val next = snapshot.items.map { descriptor ->
       val previousItem = previousById[descriptor.id]
+      if (previousItem != null) retained = true
       val stableId = previousItem?.stableId ?: nextItemId++
       val viewType = viewTypes.getOrPut(descriptor.type) { viewTypes.size }
       CellItem(descriptor, stableId, viewType)
     }
-    val difference = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+    // With no shared IDs the only possible edit is a full removal and insertion.
+    // DiffUtil would search for matches and moves quadratically on the UI thread.
+    val difference = if (!retained) null else DiffUtil.calculateDiff(object : DiffUtil.Callback() {
       override fun getOldListSize(): Int = previous.size
       override fun getNewListSize(): Int = next.size
 
@@ -414,7 +418,12 @@ class HybridListView private constructor(
     updateAnchorPosition()
     cellRenderer = snapshot.renderer
     snapshotCompletion = snapshot.onApplied
-    difference.dispatchUpdatesTo(adapter)
+    if (difference != null) {
+      difference.dispatchUpdatesTo(adapter)
+    } else {
+      if (previous.isNotEmpty()) adapter.notifyItemRangeRemoved(0, previous.size)
+      if (next.isNotEmpty()) adapter.notifyItemRangeInserted(0, next.size)
+    }
   }
 
   private fun completeSnapshot(generation: Long) {

@@ -103,8 +103,8 @@ test('a replacement without a comparator rebinds only the bound rows', () => {
   expect(work).toEqual({
     applySnapshotCalls: 1,
     renderCalls: BOUND_COUNT,
-    // The List renders once per rebind.
-    portals: BOUND_COUNT * BOUND_COUNT,
+    // Each existing slot updates inside its own portal.
+    portals: 0,
     rowRenders: ['row-0', 'row-1', 'row-2', 'row-3'],
   })
   unmount()
@@ -116,7 +116,7 @@ test('updating a bound row rebinds and renders only that row', () => {
     const updated = row(1, 'Updated')
     source.updateItem(1, updated)
   })
-  expect(work).toEqual({ applySnapshotCalls: 1, renderCalls: 1, portals: BOUND_COUNT, rowRenders: ['row-1'] })
+  expect(work).toEqual({ applySnapshotCalls: 1, renderCalls: 1, portals: 0, rowRenders: ['row-1'] })
   unmount()
 })
 
@@ -172,7 +172,7 @@ test('binding a cell on scroll renders one row', () => {
     if (first === undefined) throw new Error('Expected a bound cell')
     list.requestCell(0, 50, first)
   })
-  expect(recycled).toEqual({ applySnapshotCalls: 0, renderCalls: 1, portals: BOUND_COUNT + 1, rowRenders: ['row-50'] })
+  expect(recycled).toEqual({ applySnapshotCalls: 0, renderCalls: 1, portals: 0, rowRenders: ['row-50'] })
   unmount()
 })
 

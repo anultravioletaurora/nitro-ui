@@ -64,21 +64,34 @@ internal class VisibleImageView(context: Context) :
 
   var onSizeChange: (() -> Unit)? = null
   var onVisibility: ((Boolean) -> Unit)? = null
+    set(value) {
+      if (isAttachedToWindow && field != null) stopObserving()
+      field = value
+      if (isAttachedToWindow && value != null) startObserving()
+    }
   private val visibleRect = Rect()
   private var visible = false
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    if (onVisibility != null) startObserving()
+  }
+
+  private fun startObserving() {
     viewTreeObserver.addOnScrollChangedListener(this)
     viewTreeObserver.addOnGlobalLayoutListener(this)
     updateVisibility()
   }
 
   override fun onDetachedFromWindow() {
+    if (onVisibility != null) stopObserving()
+    super.onDetachedFromWindow()
+  }
+
+  private fun stopObserving() {
     viewTreeObserver.removeOnScrollChangedListener(this)
     viewTreeObserver.removeOnGlobalLayoutListener(this)
     setVisible(false)
-    super.onDetachedFromWindow()
   }
 
   override fun onVisibilityChanged(changedView: View, visibility: Int) {

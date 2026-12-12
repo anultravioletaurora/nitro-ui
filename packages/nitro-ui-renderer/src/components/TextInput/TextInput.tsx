@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle, useLayoutEffect, useRef } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import type { TextInput as NativeTextInput } from '../../specs/TextInput/TextInput.nitro'
 import { TextInputHost } from './TextInputHost'
 import type { TextInputProps } from './TextInputProps'
@@ -13,6 +13,7 @@ import type { TextInputProps } from './TextInputProps'
  */
 export function TextInput(props: TextInputProps) {
   const { defaultValue, multiline = false, placeholder, onBeforeTextChange, onTextChanged, onSelectionChanged, ref, layout, ...viewProps } = props
+  const observesText = onTextChanged !== undefined
   const observesSelection = onSelectionChanged !== undefined
   const inputRef = useRef<NativeTextInput | null>(null)
   const initialText = useRef(defaultValue ?? '')
@@ -22,20 +23,6 @@ export function TextInput(props: TextInputProps) {
   if (multiline !== initialMultiline.current) {
     throw new Error('Changing TextInput.multiline requires a new React key.')
   }
-
-  const attachInput = useCallback((input: NativeTextInput | null) => {
-    inputRef.current = input
-    if (input === null) {
-      return
-    }
-    const subscription = input.addOnTextChangedListener((change) => {
-      committedProps.current.onTextChanged?.(change)
-    })
-    return () => {
-      subscription.remove()
-      inputRef.current = null
-    }
-  }, [])
 
   useLayoutEffect(() => {
     committedProps.current = props
@@ -49,6 +36,16 @@ export function TextInput(props: TextInputProps) {
     input.setOnBeforeTextChange(onBeforeTextChange)
     return () => input.setOnBeforeTextChange(undefined)
   }, [onBeforeTextChange])
+
+  useLayoutEffect(() => {
+    if (!observesText) return
+    const input = inputRef.current
+    if (input === null) return
+    const subscription = input.addOnTextChangedListener((change) => {
+      committedProps.current.onTextChanged?.(change)
+    })
+    return subscription.remove
+  }, [observesText])
 
   useLayoutEffect(() => {
     if (observesSelection === false) {
@@ -75,7 +72,7 @@ export function TextInput(props: TextInputProps) {
   return (
     <TextInputHost
       {...viewProps}
-      ref={attachInput}
+      ref={inputRef}
       multiline={multiline}
       initialText={initialText.current}
       placeholder={placeholder}

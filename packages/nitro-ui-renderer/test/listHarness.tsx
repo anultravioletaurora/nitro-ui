@@ -179,6 +179,7 @@ const layoutImpl = {
   NLRemoveChild(parent: number, child: number) {
     if (nodeFor(child).owner === parent) detachNode(child)
   },
+  NLIsDirty() { return true },
   NLSolve() {},
   NLApplyLayout: applyTestFrames,
 }
