@@ -1,0 +1,1 @@
+mkdir -p "$EVIDENCE_DIR"; cd packages/bundler && bun test test/iosAppPath.test.ts 2>&1 | tee "$EVIDENCE_DIR/iosAppPath.log" | grep -E 'CASE|pass|fail|error|Expected|Received' | head -60; exit ${PIPESTATUS[0]}
