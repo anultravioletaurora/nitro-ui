@@ -83,18 +83,23 @@ internal class BlurTargetGroup(context: Context) : NitroViewGroup(context) {
    */
   internal fun reportLayerKind(view: View, onLayers: Boolean, radius: Float = 0f, progressive: Boolean = false, maximum: Float = radius) {
     if (!onLayers) {
-      layerViews.remove(view)
+      if (layerViews.remove(view) != null) kindsChanged = true
       return
     }
     val current = layerViews[view]
     if (current == null) {
       layerViews[view] = LayerView(radius, progressive, maximum)
-    } else {
+      kindsChanged = true
+    } else if (current.radius != radius || current.progressive != progressive || current.maximum != maximum) {
       current.radius = radius
       current.progressive = progressive
       current.maximum = maximum
+      kindsChanged = true
     }
   }
+
+  /** Whether a view joined or left the layer path or changed its chain since the views last could not share. */
+  private var kindsChanged = true
 
   /**
    * The union of the blur views over this view on the layer path in this frame, in the parent's coordinates, shared or
@@ -202,6 +207,16 @@ internal class BlurTargetGroup(context: Context) : NitroViewGroup(context) {
   private var conflicts = IntArray(8)
 
   private fun decideSharing(frame: Long) {
+    // Views that keep separate chains only need a decision when they could need more chains than before: one radius
+    // over many views then costs the main thread nothing per frame. Views that could share keep deciding on every frame
+    // until they do, because a view that got its radius before it was attached or laid out counts here but not below.
+    if (!sharing) {
+      if (!kindsChanged) return
+      if (chainsOf(layerViews.values) <= SEPARATE_CHAINS) {
+        kindsChanged = false
+        return
+      }
+    }
     var views = 0
     // The blur views draw after this view in the same parent, so one pass over the siblings after it finds them in
     // drawing order, without looking up each one's index.
@@ -262,6 +277,17 @@ internal class BlurTargetGroup(context: Context) : NitroViewGroup(context) {
     }
     gathered.fill(null, 0, views)
     kinds.fill(null, 0, views)
+  }
+
+  /** How many chains `views` need on their own: one per distinct uniform radius, plus one per progressive view. */
+  private fun chainsOf(views: Collection<LayerView>): Int {
+    if (chainRadii.size < views.size) chainRadii = FloatArray(views.size * 2)
+    var chains = 0
+    var uniform = 0
+    for (kind in views) if (kind.progressive) chains++ else chainRadii[uniform++] = kind.radius
+    java.util.Arrays.sort(chainRadii, 0, uniform)
+    for (index in 0 until uniform) if (index == 0 || chainRadii[index] != chainRadii[index - 1]) chains++
+    return chains
   }
 
   /**
