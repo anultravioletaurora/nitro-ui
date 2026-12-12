@@ -205,7 +205,7 @@ const measuredScenarioNames = [
   'url-append', 'url-read', 'url-record',
   'box-shadow-mount', 'scroll-view-text-mount',
   'scroll-view-content-update',
-  'multipart',
+  'multipart', 'pixels-rgba', 'pixels-bgra', 'pixels-rgbx', 'pixels-rgb',
 ] as const
 const photoActions = ['images', 'hardware-images'] as const
 const scenarioNames = [...measuredScenarioNames, 'text-input', 'self-sizing-input', 'scroll', 'selection', ...photoActions] as const
@@ -266,6 +266,10 @@ function suiteMetrics() {
     else if (name === 'url-append') key = 'urlAppend'
     else if (name === 'url-read') key = 'urlRead'
     else if (name === 'url-record') key = 'urlRecord'
+    else if (name === 'pixels-rgba') key = 'pixelsRgba'
+    else if (name === 'pixels-bgra') key = 'pixelsBgra'
+    else if (name === 'pixels-rgbx') key = 'pixelsRgbx'
+    else if (name === 'pixels-rgb') key = 'pixelsRgb'
     else if (name === 'image-sizes') key = 'imageSizes'
     else if (name === 'box-shadow-mount') key = 'boxShadowMount'
     else if (name === 'scroll-view-text-mount') key = 'scrollViewTextMount'
