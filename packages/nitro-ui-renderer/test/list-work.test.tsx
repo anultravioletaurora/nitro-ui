@@ -110,13 +110,13 @@ test('a replacement without a comparator rebinds only the bound rows', () => {
   unmount()
 })
 
-test('updating a bound row rebinds and renders only that row', () => {
+test('updating a fixed-size bound row renders only that row without rebinding', () => {
   const { source, measure, unmount } = setup()
   const work = measure(() => {
     const updated = row(1, 'Updated')
     source.updateItem(1, updated)
   })
-  expect(work).toEqual({ applySnapshotCalls: 1, renderCalls: 1, portals: 0, rowRenders: ['row-1'] })
+  expect(work).toEqual({ applySnapshotCalls: 0, renderCalls: 0, portals: 0, rowRenders: ['row-1'] })
   unmount()
 })
 
@@ -126,7 +126,7 @@ test('updating a row without a cell renders nothing', () => {
     const updated = row(50, 'Updated')
     source.updateItem(50, updated)
   })
-  expect(work).toEqual({ applySnapshotCalls: 1, renderCalls: 0, portals: 0, rowRenders: [] })
+  expect(work).toEqual({ applySnapshotCalls: 0, renderCalls: 0, portals: 0, rowRenders: [] })
   unmount()
 })
 

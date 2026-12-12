@@ -131,9 +131,10 @@ function ListInstance<Types>(props: ListProps<Types>) {
     const warnedTypes = __DEV__ ? new Set<string>() : undefined
     let connected = true
     let applying = false
+    let appliedRevision = -1
     let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
     let pending: ListDataSourceSnapshot<Types> | undefined
-    // Payloads from an equivalent replacement that native never received.
+    // Current payloads for replacements and edits that did not need a native snapshot.
     let refreshedEntries: readonly ListDataSourceEntry<Types>[] | undefined
 
     function apply(snapshot: ListDataSourceSnapshot<Types>) {
@@ -143,6 +144,38 @@ function ListInstance<Types>(props: ListProps<Types>) {
       }
       const previous = appliedEntries
       const incoming = snapshot.entries
+      // Payloads live in JS. With fixed dimensions and the same identity, the native cell's
+      // position and constraints still apply. A coalesced update can span multiple edits,
+      // so only use the hint if this list applied the immediately preceding revision.
+      const edited = snapshot.editedIndex
+      if (previous !== undefined && edited !== undefined && snapshot.revision === appliedRevision + 1) {
+        const old = previous[edited]
+        const next = incoming[edited]
+        if (old !== undefined && next !== undefined && old.id === next.id &&
+            old.item.height === next.item.height && old.item.width === next.item.width &&
+            (horizontal ? next.item.width : next.item.height) !== undefined &&
+            renderer.isRendering?.() === false) {
+          appliedEntries = incoming
+          appliedRevision = snapshot.revision
+          // The installed native callback consults this array on future binds. Native
+          // versions can lag until the next snapshot, causing at most an extra rebind.
+          refreshedEntries = incoming
+          if (old.version !== next.version) {
+            for (const slot of slots.values()) {
+              if (slot.index !== edited || slot.entry.id !== next.id) continue
+              slot.entry = next
+              renderer.flushSync(() => {
+                if (slot.refresh !== undefined) slot.refresh()
+                else {
+                  slot.cached = undefined
+                  setRevision((revision) => revision + 1)
+                }
+              })
+            }
+          }
+          return
+        }
+      }
       if (previous !== undefined && previous.length === incoming.length) {
         // This runs for every replacement. An indexed loop avoids a callback per row.
         let equivalent = true
@@ -157,6 +190,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
         if (equivalent) {
           // Native already has these IDs, versions and order. The renderer it holds
           // reads the new payloads by index for cells that bind later.
+          appliedRevision = snapshot.revision
           appliedEntries = snapshot.entries
           refreshedEntries = snapshot.entries
           return
@@ -246,6 +280,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
         if (connected === false) {
           return
         }
+        appliedRevision = snapshot.revision
         appliedEntries = snapshot.entries
         outgoingEntries = undefined
         outgoing = undefined
