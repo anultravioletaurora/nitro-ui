@@ -35,6 +35,19 @@ const area: JsPerformanceArea<Module> = {
   module: 'packages/nitro-ui-renderer/src/components/List/ListDataSource.ts',
   cases: ROW_COUNTS.flatMap((count): JsPerformanceCase<Module>[] => [
     {
+      name: `updateItem, same key, ${count} rows`,
+      calls: 10_000_000 / count,
+      prepare: (module) => {
+        const source = new module.ListDataSource<Types>()
+        source.replaceData(createRows(count, 0))
+        let revision = 0
+        return () => {
+          revision += 1
+          source.updateItem(0, { key: 'row-0', type: 'row', data: { title: 'Row 0', revision: revision }, height: 60 })
+        }
+      },
+    },
+    {
       // Every row gets a new version, as in a list without comparators.
       name: `replaceData, no comparator, ${count} rows`,
       calls: REPLACED_ROWS / count,

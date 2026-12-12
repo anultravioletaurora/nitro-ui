@@ -87,17 +87,20 @@ async function awaitNativeState(extras: string[], failure: string) {
   const deadline = performance.now() + 8_000
   while (performance.now() < deadline) {
     const response = await adb('shell', 'am', 'broadcast', '--receiver-foreground', '-n', receiver, ...extras)
-    if (/^Broadcast completed: result=0, data="ready"$/m.test(response)) return
+    const ready = /^Broadcast completed: result=0, data="ready(?:-(\d+))?"$/m.exec(response)
+    if (ready !== null) return ready[1] === undefined ? undefined : Number(ready[1])
     await Bun.sleep(16)
   }
   throw new Error(failure)
 }
 
-async function verifyImageCache(color: string, count: number) {
-  await awaitNativeState(
-    ['--es', 'image-cache-color', color, '--ei', 'image-cache-count', String(count)],
+const resizeCpu: number[] = []
+async function verifyImageCache(color: string, count: number, resize: boolean) {
+  const cpu = await awaitNativeState(
+    ['--es', 'image-cache-color', color, '--ei', 'image-cache-count', String(count), '--ez', 'resize-cpu', String(resize)],
     `Expected ${count} visible native images showing the cached ${color} pixels`,
   )
+  if (resize && cpu !== undefined) resizeCpu.push(cpu)
 }
 
 async function verifyScrollContent(height: number) {
@@ -197,7 +200,9 @@ function measure(before: Snapshot, after: Snapshot, timings: z.infer<typeof timi
 
 const measuredScenarioNames = [
   'mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update',
-  'list-rebind', 'image-sizes', 'list-disjoint', 'box-shadow-mount', 'scroll-view-text-mount',
+  'list-rebind', 'image-sizes', 'list-disjoint',
+  'list-first-bind', 'list-edit', 'detach-views', 'list-prefix', 'image-resize',
+  'box-shadow-mount', 'scroll-view-text-mount',
   'scroll-view-content-update',
 ] as const
 const photoActions = ['images', 'hardware-images'] as const
@@ -229,6 +234,11 @@ function suiteMetrics() {
     else if (name === 'list-equivalent-update') key = 'listEquivalentUpdate'
     else if (name === 'list-rebind') key = 'listRebind'
     else if (name === 'list-disjoint') key = 'listDisjoint'
+    else if (name === 'list-first-bind') key = 'listFirstBind'
+    else if (name === 'list-edit') key = 'listEdit'
+    else if (name === 'detach-views') key = 'detachViews'
+    else if (name === 'list-prefix') key = 'listPrefix'
+    else if (name === 'image-resize') key = 'imageResize'
     else if (name === 'image-sizes') key = 'imageSizes'
     else if (name === 'box-shadow-mount') key = 'boxShadowMount'
     else if (name === 'scroll-view-text-mount') key = 'scrollViewTextMount'
@@ -254,6 +264,11 @@ function suiteMetrics() {
       metrics[key + reading.charAt(0).toUpperCase() + reading.slice(1)] = value
     }
   }
+  const [beforeResize, afterResize] = resizeCpu
+  if (resizeCpu.length !== 2 || beforeResize === undefined || afterResize === undefined || afterResize < beforeResize) {
+    throw new Error('Missing process CPU samples for image resize')
+  }
+  metrics.imageResizeProcessCpuMs = afterResize - beforeResize
   return metrics
 }
 
@@ -307,10 +322,11 @@ const receiver = Bun.serve({
         }
         case '/verify-image-cache': {
           const request = imageCacheRequest.parse(json)
-          if (mode !== 'suite' || scenarioNames[nextScenario] !== 'image-cache-rebind') {
+          const resize = scenarioNames[nextScenario] === 'image-resize'
+          if (mode !== 'suite' || (!resize && scenarioNames[nextScenario] !== 'image-cache-rebind')) {
             throw new Error('Unexpected image cache verification request')
           }
-          await verifyImageCache(request.color, request.count)
+          await verifyImageCache(request.color, request.count, resize)
           break
         }
         case '/verify-scroll-content': {
