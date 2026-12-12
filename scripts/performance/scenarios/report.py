@@ -38,7 +38,8 @@ DIAGNOSTICS += ["multipartAllocatedBytes", "multipartProcessCpuMs", "multipartTh
 DIAGNOSTICS += ["scrollCycles", "scrollInstructions", "androidViewLayoutElapsedMs", "androidViewLayoutThreadCpuMs"]
 DIAGNOSTICS += ["listEquivalentUpdateElapsedMs", "listEquivalentUpdateThreadCpuMs"]
 DIAGNOSTICS += ["selfSizingInputElapsedMs", "selfSizingInputThreadCpuMs"]
-DIAGNOSTICS += [case + suffix for case in ("listRebind", "listDisjoint", "imageSizes")
+DIAGNOSTICS += [case + suffix for case in ("listRebind", "listDisjoint", "imageSizes",
+                                         "pixelsRgba", "pixelsBgra", "pixelsRgbx", "pixelsRgb")
                 for suffix in ("ElapsedMs", "ThreadCpuMs", "Cycles", "Instructions")]
 DIAGNOSTICS += ["boxShadowMount" + suffix for suffix in ("ElapsedMs", "ThreadCpuMs", "Cycles", "Instructions")]
 DIAGNOSTICS += ["scrollViewTextMountElapsedMs", "scrollViewTextMountThreadCpuMs"]

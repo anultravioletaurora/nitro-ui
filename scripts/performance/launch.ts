@@ -198,7 +198,7 @@ function measure(before: Snapshot, after: Snapshot, timings: z.infer<typeof timi
 const measuredScenarioNames = [
   'mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update',
   'list-rebind', 'image-sizes', 'list-disjoint', 'box-shadow-mount', 'scroll-view-text-mount',
-  'scroll-view-content-update', 'multipart',
+  'scroll-view-content-update', 'multipart', 'pixels-rgba', 'pixels-bgra', 'pixels-rgbx', 'pixels-rgb',
 ] as const
 const photoActions = ['images', 'hardware-images'] as const
 const scenarioNames = [...measuredScenarioNames, 'text-input', 'self-sizing-input', 'scroll', ...photoActions] as const
@@ -251,6 +251,10 @@ function suiteMetrics() {
     else if (name === 'list-equivalent-update') key = 'listEquivalentUpdate'
     else if (name === 'list-rebind') key = 'listRebind'
     else if (name === 'list-disjoint') key = 'listDisjoint'
+    else if (name === 'pixels-rgba') key = 'pixelsRgba'
+    else if (name === 'pixels-bgra') key = 'pixelsBgra'
+    else if (name === 'pixels-rgbx') key = 'pixelsRgbx'
+    else if (name === 'pixels-rgb') key = 'pixelsRgb'
     else if (name === 'image-sizes') key = 'imageSizes'
     else if (name === 'box-shadow-mount') key = 'boxShadowMount'
     else if (name === 'scroll-view-text-mount') key = 'scrollViewTextMount'
