@@ -1,0 +1,1 @@
+chmod +x nitroui_probe/run.sh; UDID=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'); echo "UDID=$UDID"; xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1; xcrun simctl list devices booted | head -5
