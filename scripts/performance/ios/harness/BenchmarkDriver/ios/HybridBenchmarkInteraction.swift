@@ -1,10 +1,28 @@
 internal import class CallstackPerformanceAnalytics.ThreadBenchmark
+internal import Darwin
 internal import Foundation
 internal import NitroModules
 internal import UIKit
 
 /// Drives a mounted Nitro view on the iOS main thread, like `BenchmarkInteraction.kt` does on Android.
 final class HybridBenchmarkInteraction: HybridBenchmarkInteractionSpec {
+  static func processCpuMs() throws -> Double {
+    return Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)) / 1_000_000
+  }
+
+  static func hasThumbnail() throws -> Bool {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let windows = scenes.flatMap(\.windows).filter(\.isKeyWindow)
+    for window in windows {
+      for case let view as UIImageView in window.descendants {
+        guard let image = view.image?.cgImage else { continue }
+        let target = 128 * view.traitCollection.displayScale
+        if abs(CGFloat(image.width) - target) <= 1 && image.width == image.height { return true }
+      }
+    }
+    return false
+  }
+
   static func drive(action: String) throws -> any Promise<InteractionReading> {
     guard action == "self-sizing-input" else { throw RuntimeError("Unknown interaction") }
     let promise: any Promise<InteractionReading> = .pending()

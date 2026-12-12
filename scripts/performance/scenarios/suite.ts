@@ -4,10 +4,13 @@ import { post } from '../workloads'
 import { prepareAndroidViewLayout } from './androidViewLayout'
 import { prepareBoxShadowMount } from './boxShadowMount'
 import { prepareImageCacheRebind } from './imageCache'
-import { prepareScroll, prepareSelfSizingInput, prepareTextInput } from './interactions'
+import { prepareScroll, prepareSelection, prepareSelfSizingInput, prepareTextInput } from './interactions'
 import type { InteractionAction, PhotoAction } from './interactionTypes'
 import { prepareHardwareImages, prepareImages } from './images'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
+import { prepareImageSizes, prepareListReplacement } from './rendererUpdates'
+import { prepareDetachViews, prepareImageResize, prepareListEdit, prepareListFirstBind, prepareListPrefix } from './rendererFollowups'
+import { prepareURLAppend, prepareURLRecord } from './runtimeSweep'
 import { prepareMount, prepareUpdate } from './render'
 import { prepareScrollViewContentUpdate } from './scrollViewContentUpdate'
 import { prepareScrollViewTextMount } from './scrollViewText'
@@ -21,6 +24,19 @@ export function registerSuite(nonce: string) {
       await post('/verify-image-cache', { nonce: nonce, color: color, count: count })
     })],
     ['list-equivalent-update', prepareListEquivalentUpdate],
+    ['list-rebind', () => prepareListReplacement(false)],
+    ['image-sizes', prepareImageSizes],
+    ['list-disjoint', () => prepareListReplacement(true)],
+    ['list-first-bind', prepareListFirstBind],
+    ['list-edit', prepareListEdit],
+    ['detach-views', prepareDetachViews],
+    ['list-prefix', prepareListPrefix],
+    ['image-resize', () => prepareImageResize(async () => {
+      await post('/verify-image-cache', { nonce: nonce, color: 'red', count: 1 })
+    })],
+    ['url-append', () => prepareURLAppend(false)],
+    ['url-read', () => prepareURLAppend(true)],
+    ['url-record', prepareURLRecord],
     ['box-shadow-mount', prepareBoxShadowMount],
     ['scroll-view-text-mount', prepareScrollViewTextMount],
     ['scroll-view-content-update', () => prepareScrollViewContentUpdate(async (contentHeight) => {
@@ -48,6 +64,7 @@ export function registerSuite(nonce: string) {
     ['text-input', prepareTextInput],
     ['self-sizing-input', prepareSelfSizingInput],
     ['scroll', prepareScroll],
+    ['selection', prepareSelection],
     ['images', prepareImages],
     ['hardware-images', prepareHardwareImages],
   ] as const

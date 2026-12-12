@@ -1,6 +1,6 @@
 import 'nitro-ui-runtime'
 import { useEffect } from 'react'
-import { it } from 'nitro-ui-harness'
+import { it, waitFor, expect } from 'nitro-ui-harness'
 import { Application, renderRoot, ViewController, Window } from 'nitro-ui-renderer'
 import { ThreadBenchmark, type ThreadBenchmarkResult } from '@callstack/nitro-performance-analytics'
 import { finishCollection, resetCollection } from '../../../../packages/nitro-ui-harness/src/collect'
@@ -10,6 +10,9 @@ import { BenchmarkInteraction, type InteractionReading } from 'app-benchmarkdriv
 import { prepareSelfSizingInput } from './interactions'
 import type { InteractionAction } from './interactionTypes'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
+import { prepareImageSizes, prepareListReplacement, prepareLabelColors } from './rendererUpdates'
+import { prepareDetachViews, prepareImageResize, prepareListEdit, prepareListFirstBind } from './rendererFollowups'
+import { prepareFrameCallbacks, prepareScaleFrames, prepareURLAppend, prepareURLRecord } from './runtimeSweep'
 import { prepareMount, prepareUpdate } from './render'
 import { prepareTextUpdate } from './text'
 
@@ -25,10 +28,25 @@ async function run() {
   }
   const collected = resetCollection()
   const windows: ThreadBenchmarkResult[] = []
+  let resizeCpuMs = 0
   const workloads = [
     ['mount', prepareMount],
     ['update', prepareUpdate],
     ['list-equivalent-update', prepareListEquivalentUpdate],
+    ['list-rebind', () => prepareListReplacement(false)],
+    ['image-sizes', prepareImageSizes],
+    ['list-first-bind', prepareListFirstBind],
+    ['list-edit', prepareListEdit],
+    ['detach-views', prepareDetachViews],
+    ['image-resize', () => prepareImageResize(async () => {
+      await waitFor(() => expect(BenchmarkInteraction.hasThumbnail()).toBe(true))
+    })],
+    ['url-append', () => prepareURLAppend(false)],
+    ['url-read', () => prepareURLAppend(true)],
+    ['url-record', prepareURLRecord],
+    ['scale', prepareScaleFrames],
+    ['frame-callbacks', prepareFrameCallbacks],
+    ['label-colors', prepareLabelColors],
     // The same text updates with each iOS renderer, so one launch shows what core-text saves.
     ['text-update-label', () => prepareTextUpdate('label')],
     ['text-update-core-text', () => prepareTextUpdate('core-text')],
@@ -36,9 +54,11 @@ async function run() {
   for (const [name, prepare] of workloads) {
     it(name, async () => {
       const scenario = await prepare()
+      const before = name === 'image-resize' ? BenchmarkInteraction.processCpuMs() : 0
       const timer = new ThreadBenchmark(name)
       await scenario.run()
       const result = timer.end()
+      if (name === 'image-resize') resizeCpuMs = BenchmarkInteraction.processCpuMs() - before
       await scenario.verify()
       windows.push(result)
     })
@@ -64,7 +84,7 @@ async function run() {
     },
     afterEachTest: cleanup, takeUncaughtErrors: () => [],
   })
-  await send({ frameworkId: framework.id, tests: tests, errors: errors, windows: windows, interactions: interactions })
+  await send({ frameworkId: framework.id, resizeCpuMs: resizeCpuMs, tests: tests, errors: errors, windows: windows, interactions: interactions })
 }
 
 function SmokeRoot() {

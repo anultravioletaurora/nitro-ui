@@ -24,7 +24,11 @@ class BenchmarkSnapshot : BroadcastReceiver() {
         else -> error("Unknown image fixture color: $imageColor")
       }
       val count = intent.getIntExtra("image-cache-count", 0)
-      if (visibleImagesMatch(color, count)) resultData = "ready"
+      if (visibleImagesMatch(color, count)) {
+        resultData = if (intent.getBooleanExtra("resize-cpu", false)) {
+          "ready-" + android.os.Process.getElapsedCpuTime()
+        } else "ready"
+      }
       return
     }
     val contentHeight = intent.getIntExtra("scroll-content-height", 0)
