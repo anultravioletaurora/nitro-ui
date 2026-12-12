@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+echo "xcrun $*" >> "${FAKE_LOG:-/dev/null}"
+case "$1 $2" in
+  "devicectl list") cat "$FAKE_DIR/devicectl.json" ;;
+  "simctl list") cat "$FAKE_DIR/simctl.json" ;;
+  *) echo "unexpected xcrun $*" >&2; exit 1 ;;
+esac
