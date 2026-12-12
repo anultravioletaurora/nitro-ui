@@ -8,6 +8,7 @@ final class HybridAnimationFrameScheduler: HybridAnimationFrameSchedulerSpec {
   private let timeOrigin = CACurrentMediaTime()
   private let lock = NSLock()
   private var callbacks: [Double: any Callback<(Double), Void>] = [:]
+  private var pendingIds: [Double] = []
   private var nextId: Double = 1
   private var displayLink: AnimationFrameDisplayLink?
   
@@ -26,6 +27,7 @@ final class HybridAnimationFrameScheduler: HybridAnimationFrameSchedulerSpec {
     let id = nextId
     nextId += 1
     callbacks[id] = callback
+    pendingIds.append(id)
     return id
   }
 
@@ -34,13 +36,20 @@ final class HybridAnimationFrameScheduler: HybridAnimationFrameSchedulerSpec {
     defer { lock.unlock() }
     callbacks.removeValue(forKey: id)
     if callbacks.isEmpty {
+      pendingIds.removeAll(keepingCapacity: true)
       displayLink?.stop()
+    } else if pendingIds.count > 2 * callbacks.count + 64 {
+      // Bound the queue if requests are repeatedly cancelled before a frame.
+      pendingIds = pendingIds.filter { callbacks[$0] != nil }
     }
   }
 
   private func fire(timestamp: Double) {
     lock.lock()
-    let ids = callbacks.keys.sorted()
+    // Requests already arrive in ID order. Keep the next frame's IDs separate
+    // while the dictionary remains live for cancellations during this frame.
+    let ids = pendingIds
+    pendingIds = []
     lock.unlock()
 
     let timestampMs = max(0, timestamp - timeOrigin) * 1_000
@@ -67,6 +76,7 @@ final class HybridAnimationFrameScheduler: HybridAnimationFrameSchedulerSpec {
   func dispose() {
     lock.lock()
     callbacks.removeAll()
+    pendingIds.removeAll()
     displayLink?.stop()
     displayLink = nil
     lock.unlock()
