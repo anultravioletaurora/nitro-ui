@@ -105,6 +105,24 @@ export class ListDataSource<Types> {
    */
   public replaceData(items: readonly ListItem<Types>[], animated = false): void {
     this.ensureActive()
+    const current = this.snapshot.entries
+    if (items.length === current.length && this.hasSameIdentities(items, current)) {
+      // The committed order is already unique. Reuse its IDs and compare directly
+      // by index instead of encoding every key again and rebuilding two hash tables.
+      const entries: ListDataSourceEntry<Types>[] = []
+      let nextVersion = this.nextVersion
+      for (let index = 0; index < items.length; index++) {
+        const item = items[index]
+        const old = current[index]
+        if (item === undefined || old === undefined) throw new Error('Missing list item.')
+        this.validateDimensions(item)
+        const version = this.isContentEqual(old.item, item) ? old.version : nextVersion++
+        entries.push({ id: old.id, item: item, version: version })
+      }
+      this.nextVersion = nextVersion
+      this.publish(entries, animated)
+      return
+    }
     // Without comparators no row can keep its version, so skip the lookup of previous rows.
     let previous: Map<string, ListDataSourceEntry<Types>> | undefined
     if (this.config.isContentEqualByType !== undefined && this.snapshot.entries.length > 0) {
@@ -247,10 +265,23 @@ export class ListDataSource<Types> {
     }
   }
 
-  private validateItem(item: ListItem<Types>): string {
+  private hasSameIdentities(items: readonly ListItem<Types>[], current: readonly ListDataSourceEntry<Types>[]): boolean {
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index]
+      const old = current[index]?.item
+      if (item === undefined || old === undefined || item.type !== old.type || item.key !== old.key) return false
+    }
+    return true
+  }
+
+  private validateDimensions(item: ListItem<Types>): void {
     if (isValidDimension(item.width) === false || isValidDimension(item.height) === false) {
       throw new RangeError('ListDataSource item dimensions must be finite, non-negative points.')
     }
+  }
+
+  private validateItem(item: ListItem<Types>): string {
+    this.validateDimensions(item)
     return listItemId(item.type, item.key)
   }
 
