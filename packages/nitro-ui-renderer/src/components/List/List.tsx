@@ -1,7 +1,7 @@
-import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useOnScroll } from '../../hooks/useOnScroll'
 import type { ScrollEvent } from '../../specs/ScrollEvent'
-import { RendererContext } from '../../contexts/RendererContext'
+import { RendererContext, type RendererContextValue } from '../../contexts/RendererContext'
 import type { RefreshControl } from '../RefreshControl'
 import type { EdgeInsets } from '../../specs/EdgeInsets'
 import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
@@ -11,6 +11,8 @@ import type { ListDataSource, ListDataSourceEntry, ListDataSourceSnapshot, ListI
 import { ListHost } from './ListHost'
 
 type CellSlot<Types> = {
+  cached?: { renderers: ListRenderers<Types>; renderer: RendererContextValue; portal: ReactNode } | undefined
+  refresh?: (() => void) | undefined
   id: number
   entry: ListDataSourceEntry<Types>
   index: number
@@ -76,11 +78,18 @@ function renderItem<Types, Type extends keyof Types & string>(
   return render({ item: item, index: index })
 }
 
-function ListCell<Types>({ entry, index, renderers }: {
-  entry: ListDataSourceEntry<Types>
-  index: number
+function ListCell<Types>({ slot, renderers }: {
+  slot: CellSlot<Types>
   renderers: ListRenderers<Types>
 }) {
+  // Native binds mutate the slot in place. Only creating or removing a slot changes the portal list.
+  'use no memo'
+  const [, setRevision] = useState(0)
+  useLayoutEffect(() => {
+    slot.refresh = () => setRevision((revision) => revision + 1)
+    return () => { slot.refresh = undefined }
+  }, [slot])
+  const { entry, index } = slot
   return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
 }
 
@@ -212,6 +221,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
           } else {
             existing.entry = entry
             existing.index = index
+            if (existing.refresh !== undefined) {
+              existing.refresh()
+              return
+            }
+            existing.cached = undefined
           }
           setRevision((revision) => revision + 1)
         })
@@ -266,13 +280,19 @@ function ListInstance<Types>(props: ListProps<Types>) {
       list.clearDataSource()
       slots.clear()
     }
-  }, [dataSource, renderer, slots, listRef])
+  }, [dataSource, renderer, slots, listRef, horizontal])
 
   const portals: ReactNode[] = []
   for (const slot of slots.values()) {
-    const content = <ListCell entry={slot.entry} index={slot.index} renderers={renderers} />
+    const cached = slot.cached
+    if (cached !== undefined && cached.renderers === renderers && cached.renderer === renderer) {
+      portals.push(cached.portal)
+      continue
+    }
+    const content = <ListCell slot={slot} renderers={renderers} />
     const key = slot.id.toString()
     const portal = renderer.createPortal(content, slot.container, key)
+    slot.cached = { renderers: renderers, renderer: renderer, portal: portal }
     portals.push(portal)
   }
 

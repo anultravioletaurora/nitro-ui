@@ -179,6 +179,7 @@ const layoutImpl = {
   NLRemoveChild(parent: number, child: number) {
     if (nodeFor(child).owner === parent) detachNode(child)
   },
+  NLIsDirty() { return true },
   NLSolve() {},
   NLApplyLayout: applyTestFrames,
 }
@@ -216,7 +217,7 @@ function mount() {
   const root = new FakeView('root')
   const nitroRenderer = createNitroRenderer(root)
   const counts = { portals: 0 }
-  // List creates one portal per bound cell on each of its renders.
+  // Record portal creation separately from reusing a portal.
   const renderer: RendererContextValue = {
     flushSync: nitroRenderer.flushSync,
     createPortal: (children, container, key) => {
