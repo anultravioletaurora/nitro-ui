@@ -10,6 +10,7 @@ import { BenchmarkInteraction, type InteractionReading } from 'app-benchmarkdriv
 import { prepareSelfSizingInput } from './interactions'
 import type { InteractionAction } from './interactionTypes'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
+import { prepareImageSizes, prepareListReplacement, prepareLabelColors } from './rendererUpdates'
 import { prepareMount, prepareUpdate } from './render'
 import { prepareTextUpdate } from './text'
 
@@ -29,6 +30,9 @@ async function run() {
     ['mount', prepareMount],
     ['update', prepareUpdate],
     ['list-equivalent-update', prepareListEquivalentUpdate],
+    ['list-rebind', () => prepareListReplacement(false)],
+    ['image-sizes', prepareImageSizes],
+    ['label-colors', prepareLabelColors],
     // The same text updates with each iOS renderer, so one launch shows what core-text saves.
     ['text-update-label', () => prepareTextUpdate('label')],
     ['text-update-core-text', () => prepareTextUpdate('core-text')],

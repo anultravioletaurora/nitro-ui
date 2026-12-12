@@ -8,6 +8,7 @@ import { prepareScroll, prepareSelfSizingInput, prepareTextInput } from './inter
 import type { InteractionAction, PhotoAction } from './interactionTypes'
 import { prepareHardwareImages, prepareImages } from './images'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
+import { prepareImageSizes, prepareListReplacement } from './rendererUpdates'
 import { prepareMount, prepareUpdate } from './render'
 import { prepareScrollViewContentUpdate } from './scrollViewContentUpdate'
 import { prepareScrollViewTextMount } from './scrollViewText'
@@ -21,6 +22,9 @@ export function registerSuite(nonce: string) {
       await post('/verify-image-cache', { nonce: nonce, color: color, count: count })
     })],
     ['list-equivalent-update', prepareListEquivalentUpdate],
+    ['list-rebind', () => prepareListReplacement(false)],
+    ['image-sizes', prepareImageSizes],
+    ['list-disjoint', () => prepareListReplacement(true)],
     ['box-shadow-mount', prepareBoxShadowMount],
     ['scroll-view-text-mount', prepareScrollViewTextMount],
     ['scroll-view-content-update', () => prepareScrollViewContentUpdate(async (contentHeight) => {

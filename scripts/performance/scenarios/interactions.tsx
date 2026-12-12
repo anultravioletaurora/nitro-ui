@@ -1,6 +1,7 @@
 import { createRef, useState } from 'react'
 import { expect, render, waitFor } from 'nitro-ui-harness'
-import { List, ListDataSource, ScrollView, ScrollViewContent, Text, TextInput, View, type ListItem, type ListRenderers, type TextInputRef, type ViewDefinitionMap } from 'nitro-ui-renderer'
+import { ImageFactory } from 'nitro-ui-renderer/hybrids'
+import { Image, List, ListDataSource, ScrollView, ScrollViewContent, Text, TextInput, View, type ListItem, type ListRenderers, type TextInputRef, type ViewDefinitionMap } from 'nitro-ui-renderer'
 import type { DriveInteraction } from './interactionTypes'
 
 function EditingScreen(props: { changed: (text: string) => void }) {
@@ -90,8 +91,10 @@ export async function prepareSelfSizingInput(drive: DriveInteraction) {
 }
 
 export async function prepareScroll(drive: DriveInteraction) {
+  const icon = ImageFactory.createBlankImage(16, 16, false, { r: 1, g: 0, b: 0 })
   const rows = Array.from({ length: 96 }, (_, index) => (
     <View key={index} layout={{ height: 48, flexShrink: 0 }}>
+      <Image image={icon} layout={{ width: 16, height: 16 }} />
       <Text>{`Scroll row ${index}`}</Text>
     </View>
   ))

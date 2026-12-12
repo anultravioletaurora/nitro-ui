@@ -196,7 +196,8 @@ function measure(before: Snapshot, after: Snapshot, timings: z.infer<typeof timi
 }
 
 const measuredScenarioNames = [
-  'mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update', 'box-shadow-mount', 'scroll-view-text-mount',
+  'mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update',
+  'list-rebind', 'image-sizes', 'list-disjoint', 'box-shadow-mount', 'scroll-view-text-mount',
   'scroll-view-content-update',
 ] as const
 const photoActions = ['images', 'hardware-images'] as const
@@ -226,6 +227,9 @@ function suiteMetrics() {
     else if (name === 'android-view-layout') key = 'androidViewLayout'
     else if (name === 'image-cache-rebind') key = 'imageCacheRebind'
     else if (name === 'list-equivalent-update') key = 'listEquivalentUpdate'
+    else if (name === 'list-rebind') key = 'listRebind'
+    else if (name === 'list-disjoint') key = 'listDisjoint'
+    else if (name === 'image-sizes') key = 'imageSizes'
     else if (name === 'box-shadow-mount') key = 'boxShadowMount'
     else if (name === 'scroll-view-text-mount') key = 'scrollViewTextMount'
     else if (name === 'scroll-view-content-update') key = 'scrollViewContentUpdate'
