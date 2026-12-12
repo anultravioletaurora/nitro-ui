@@ -151,8 +151,7 @@ export function createNitroRenderer(rootView: View) {
       if (disposesImageViews && disposedViews.has(instance)) return;
       // Break native gesture callback cycles, including callbacks that capture this view.
       instance.setGestureRecognizers(undefined);
-      const layoutNode = getViewLayoutNode(instance);
-      mountedViews.delete(layoutNode);
+      // Container removals clear mountedViews. Nested children were never entered in that map.
       // TODO: eagerly "gc", figure out if this is a good idea performance wise
       // TODO: disabled for now, measure memory impact of this!
       // instance.dispose();
@@ -361,6 +360,7 @@ export function createNitroRenderer(rootView: View) {
     reconciler: reconciler,
     requestLayout: requestLayout,
     createPortal: createPortal,
+    isRendering: () => reconciler.isAlreadyRendering(),
     flushSync: flushSync,
   };
 }

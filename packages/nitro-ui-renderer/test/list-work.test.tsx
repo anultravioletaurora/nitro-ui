@@ -55,7 +55,7 @@ function setup(config: ListDataSourceConfig<Types> = {}) {
       return {
         applySnapshotCalls: list.applySnapshotCalls,
         renderCalls: list.renderCalls,
-        // One per bound cell for each render of the List itself.
+        // Newly created portals, including those for a changed renderer.
         portals: app.counts.portals,
         rowRenders: [...rendered],
       }
@@ -110,13 +110,13 @@ test('a replacement without a comparator rebinds only the bound rows', () => {
   unmount()
 })
 
-test('updating a bound row rebinds and renders only that row', () => {
+test('updating a fixed-size bound row renders only that row without rebinding', () => {
   const { source, measure, unmount } = setup()
   const work = measure(() => {
     const updated = row(1, 'Updated')
     source.updateItem(1, updated)
   })
-  expect(work).toEqual({ applySnapshotCalls: 1, renderCalls: 1, portals: 0, rowRenders: ['row-1'] })
+  expect(work).toEqual({ applySnapshotCalls: 0, renderCalls: 0, portals: 0, rowRenders: ['row-1'] })
   unmount()
 })
 
@@ -126,7 +126,7 @@ test('updating a row without a cell renders nothing', () => {
     const updated = row(50, 'Updated')
     source.updateItem(50, updated)
   })
-  expect(work).toEqual({ applySnapshotCalls: 1, renderCalls: 0, portals: 0, rowRenders: [] })
+  expect(work).toEqual({ applySnapshotCalls: 0, renderCalls: 0, portals: 0, rowRenders: [] })
   unmount()
 })
 
@@ -148,8 +148,8 @@ test('appending and inserting rows does not render the List or its bound rows', 
 test('removing a bound row drops its cell without rendering the other rows', () => {
   const { source, measure, unmount } = setup()
   const work = measure(() => source.removeItem(1))
-  // One List render for the three cells that remain.
-  expect(work).toEqual({ applySnapshotCalls: 1, renderCalls: 0, portals: BOUND_COUNT - 1, rowRenders: [] })
+  // The remaining three cells keep their existing portals.
+  expect(work).toEqual({ applySnapshotCalls: 1, renderCalls: 0, portals: 0, rowRenders: [] })
   unmount()
 })
 
@@ -166,7 +166,7 @@ test('binding a cell on scroll renders one row', () => {
     const cell = new FakeView('cell')
     list.requestCell(BOUND_COUNT, BOUND_COUNT, cell)
   })
-  expect(added).toEqual({ applySnapshotCalls: 0, renderCalls: 1, portals: BOUND_COUNT + 1, rowRenders: ['row-4'] })
+  expect(added).toEqual({ applySnapshotCalls: 0, renderCalls: 1, portals: 1, rowRenders: ['row-4'] })
   const recycled = measure(() => {
     const [first] = cells
     if (first === undefined) throw new Error('Expected a bound cell')
@@ -179,6 +179,6 @@ test('binding a cell on scroll renders one row', () => {
 test('a parent render with unchanged props renders no rows and keeps the native snapshot', () => {
   const { render, measure, unmount } = setup()
   const work = measure(render)
-  expect(work).toEqual({ applySnapshotCalls: 0, renderCalls: 0, portals: BOUND_COUNT, rowRenders: [] })
+  expect(work).toEqual({ applySnapshotCalls: 0, renderCalls: 0, portals: 0, rowRenders: [] })
   unmount()
 })

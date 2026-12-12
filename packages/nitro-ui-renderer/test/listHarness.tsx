@@ -217,8 +217,9 @@ function mount() {
   const root = new FakeView('root')
   const nitroRenderer = createNitroRenderer(root)
   const counts = { portals: 0 }
-  // List creates one portal per bound cell on each of its renders.
+  // Record portal creation separately from reusing a portal.
   const renderer: RendererContextValue = {
+    isRendering: nitroRenderer.isRendering,
     flushSync: nitroRenderer.flushSync,
     createPortal: (children, container, key) => {
       counts.portals += 1
