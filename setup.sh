@@ -1,0 +1,1 @@
+chmod +x .pr-test/bin/adb .pr-test/bin/xcrun .pr-test/run.sh && bun install --frozen-lockfile --ignore-scripts > /tmp/install.log 2>&1; echo "install exit $?"; tail -5 /tmp/install.log
