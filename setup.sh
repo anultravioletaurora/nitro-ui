@@ -1,0 +1,1 @@
+bun install > /tmp/install.log 2>&1 || (echo 'bun install failed (continuing)'; tail -n 20 /tmp/install.log)

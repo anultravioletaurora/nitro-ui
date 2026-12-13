@@ -1,0 +1,1 @@
+mkdir -p "$EVIDENCE_DIR"; bun test ./packages/nitro-ui-harness/src/pr-probe.test.ts > "$EVIDENCE_DIR/bun-test.txt" 2>&1; code=$?; grep -E '^(toMatch|not\.toMatch|lastIndex|preset|stringMatching|toThrow) |\(pass\)|\(fail\)|^ *[0-9]+ (pass|fail)|error:' "$EVIDENCE_DIR/bun-test.txt" | head -n 60; echo "exit=$code"; exit $code
