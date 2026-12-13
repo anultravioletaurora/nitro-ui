@@ -1,0 +1,1 @@
+set -o pipefail; mkdir -p "$EVIDENCE_DIR"; cd packages/nitro-ui-renderer && bun --version && bun test --isolate ./test/pr-edge.test.tsx 2>&1 | tee "$EVIDENCE_DIR/edge.log" | tail -70; s=$?; echo "EDGE_EXIT=$s"; bun test --isolate 2>&1 | tee "$EVIDENCE_DIR/full.log" | tail -12; echo "FULL_EXIT=$?"; exit $s
