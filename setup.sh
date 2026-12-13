@@ -1,0 +1,1 @@
+(curl -fsSL https://bun.sh/install | bash -s 'bun-v1.4.4') >/dev/null 2>&1 || echo 'bun 1.4.4 install failed; using default bun'; B="$HOME/.bun/bin/bun"; [ -x "$B" ] || B=bun; $B --version; $B install --frozen-lockfile --ignore-scripts 2>&1 | tail -5
