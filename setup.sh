@@ -1,0 +1,1 @@
+bash bench-plain-exports/setup.sh
