@@ -1,6 +1,7 @@
 import { walk } from 'oxc-walker'
 import { RolldownMagicString, type Plugin } from 'rolldown'
 import type { ESTree } from 'rolldown/utils'
+import { propertyName } from './propertyName'
 
 /**
  * Makes React keep one React Compiler memo cache per component instead of copying it before every render.
@@ -18,13 +19,18 @@ import type { ESTree } from 'rolldown/utils'
  *
  * The build fails when the copy is not found exactly once, so a `react-reconciler` update can't bring it back
  * unnoticed.
+ *
+ * TODO: Remove this plugin once the pinned `react-reconciler` is published with `enableNoCloningMemoCache` on
+ * (https://github.com/facebook/react/blob/main/packages/shared/ReactFeatureFlags.js). The build then fails here with
+ * "found 0".
  */
 export function shareMemoCache(): Plugin {
   return {
     name: 'share-memo-cache',
     transform: {
-      // Every build of the reconciler that implements the cache names this field.
-      filter: { id: /[\\/]react-reconciler[\\/]/, code: 'memoCache' },
+      // `react/compiler-runtime` calls the hook by this name, so every reconciler module that implements the cache
+      // contains it, whatever the cache's own fields are called.
+      filter: { id: /[\\/]react-reconciler[\\/]/, code: 'useMemoCache' },
       handler(code, id) {
         const program = this.parse(code, { lang: 'js' })
         const copies: MemoCacheCopy[] = []
@@ -94,10 +100,4 @@ function returnedExpression(node: ESTree.Function | ESTree.ArrowFunctionExpressi
   const [statement, ...others] = body.body
   if (statement?.type !== 'ReturnStatement' || others.length > 0) return undefined
   return statement.argument ?? undefined
-}
-
-function propertyName(key: ESTree.PropertyKey) {
-  if (key.type === 'Identifier') return key.name
-  if (key.type === 'Literal' && typeof key.value === 'string') return key.value
-  return undefined
 }

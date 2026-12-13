@@ -38,6 +38,12 @@ test('only the copy React makes is replaced', async () => {
   expect(calls).toHaveLength(6)
 })
 
+test('the copy is replaced when the reconciler stores the cache under another field name', async () => {
+  const code = await transformed(join(fixtures, 'react-reconciler/renamedField.js'))
+  expect(code).toMatch(/compilerCache: \{\s*data: current\.data,/)
+  expect(code).not.toContain('array.slice()')
+})
+
 test('a reconciler module without the cache is left alone', async () => {
   const code = await transformed(join(fixtures, 'react-reconciler/otherModule.js'))
   expect(code).toContain('return array.slice()')
