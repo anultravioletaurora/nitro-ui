@@ -1,0 +1,42 @@
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def mirrorUrl = URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+def centralHosts = ['repo.maven.apache.org', 'repo1.maven.org']
+
+def fixRepo = { MavenArtifactRepository r ->
+    def u = r.url
+    if (u != null && u.host in centralHosts) {
+        r.url = mirrorUrl
+        println "mirror-init: rewrote ${r.name} -> ${mirrorUrl}"
+    }
+}
+def fixRepos = { repos ->
+    repos.withType(MavenArtifactRepository).all { fixRepo(it) }
+}
+def addMirrorFirst = { repos ->
+    if (!repos.any { it instanceof MavenArtifactRepository && it.url == mirrorUrl }) {
+        def m = repos.maven { url = mirrorUrl; name = 'GoogleCentralMirror' }
+        repos.remove(m)
+        repos.addFirst(m)
+    }
+}
+
+gradle.beforeSettings { settings ->
+    fixRepos(settings.pluginManagement.repositories)
+    fixRepos(settings.dependencyResolutionManagement.repositories)
+    fixRepos(settings.buildscript.repositories)
+}
+gradle.settingsEvaluated { settings ->
+    settings.pluginManagement.repositories.withType(MavenArtifactRepository).each { fixRepo(it) }
+    settings.dependencyResolutionManagement.repositories.withType(MavenArtifactRepository).each { fixRepo(it) }
+    // Plugin Portal redirects many artifacts to Maven Central; try the mirror first.
+    addMirrorFirst(settings.pluginManagement.repositories)
+    if (!settings.dependencyResolutionManagement.repositories.isEmpty()) {
+        addMirrorFirst(settings.dependencyResolutionManagement.repositories)
+    }
+    println "mirror-init: settings evaluated for ${settings.rootProject.name}"
+}
+gradle.beforeProject { project ->
+    fixRepos(project.repositories)
+    fixRepos(project.buildscript.repositories)
+}
