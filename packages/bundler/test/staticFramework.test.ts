@@ -105,6 +105,28 @@ ${getter('value')}`, ['value'])
   expect(runChunk(code, `parameter(0); variable(); named(); return [exports.value, kind('value')]`)).toEqual([1, 'data'])
 })
 
+test('a write from a parameter initializer or a switch discriminant reaches the export despite a local of the same name declared after it', () => {
+  const code = plainExports('chunk.js', `var value = 1, other = 1;
+function initializer(next = (value = 2)) {
+	var value;
+	return value;
+}
+function discriminant() {
+	switch (other = 2) {
+		case 2:
+			let other;
+	}
+}
+${getter('value')}
+${getter('other')}`, ['value', 'other'])
+  expect(runChunk(code, `initializer(); discriminant(); return [exports.value, exports.other, kind('value'), kind('other')]`)).toEqual([2, 2, 'data', 'data'])
+})
+
+test('an export named __proto__ keeps its getter', () => {
+  const code = `var proto = 1;\n${getter('__proto__', 'proto')}`
+  expect(plainExports('chunk.js', code, ['__proto__'])).toBe(code)
+})
+
 test('an export keeps its getter when a write to its binding cannot be repeated on exports', () => {
   const code = plainExports('chunk.js', `var count = 0, first, item, wrapped, plain = 1;
 function update() {
