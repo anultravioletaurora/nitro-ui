@@ -1,4 +1,4 @@
-import { ScopeTracker, walk } from 'oxc-walker'
+import { walk } from 'oxc-walker'
 import { RolldownMagicString } from 'rolldown'
 import { parseSync, type ESTree } from 'rolldown/utils'
 
@@ -48,7 +48,8 @@ export function plainExports(fileName: string, code: string, exportNames: string
     if (getter === undefined) continue
     exported.add(getter.name)
     // A getter that reads something other than a binding, such as another chunk's export, stays as it is.
-    if (getter.value.type !== 'Identifier') continue
+    // Assignment to __proto__ would call the inherited setter on the loader's exports object.
+    if (getter.name === '__proto__' || getter.value.type !== 'Identifier') continue
     const binding = bindings.get(getter.value.name)
     if (binding === undefined) bindings.set(getter.value.name, { getters: [getter], assignments: [], declaredBy: 0, keepsGetter: false })
     else binding.getters.push(getter)
@@ -60,19 +61,15 @@ export function plainExports(fileName: string, code: string, exportNames: string
   if (bindings.size === 0) return code
 
   const topLevel = new Set<ESTree.Node>(program.body)
-  const scopes = new ScopeTracker({ preserveExitedScopes: true })
-  // The first walk collects every declaration, so a `var` or function declared later already counts.
-  walk(program, { scopeTracker: scopes })
-  scopes.freeze()
-
-  let chunkScope: string | undefined
+  const scopes = chunkScopes(program)
+  let position = 0
   // `eval` and `with` can assign a binding without naming it.
   let hasDynamicScope = false
   let functionDepth = 0
   /** The exported binding `name` refers to here, unless a parameter or variable with the same name hides it. */
   const exportedBinding = (name: string) => {
     const binding = bindings.get(name)
-    if (binding === undefined || scopes.getDeclaration(name)?.scope !== chunkScope) return undefined
+    if (binding === undefined || scopes.isLocal(name, position)) return undefined
     return binding
   }
   const keepGetters = (target: ESTree.Node) => {
@@ -87,23 +84,23 @@ export function plainExports(fileName: string, code: string, exportNames: string
     }
   }
   walk(program, {
-    scopeTracker: scopes,
     enter(node, parent) {
+      position = node.start
       switch (node.type) {
         case 'Program':
-          chunkScope = scopes.getCurrentScope()
           // The chunk's own `exports` is a parameter of the function the chunk loader wraps around this code.
-          if (scopes.getDeclaration('exports') !== null) hasDynamicScope = true
+          if (scopes.declared.has('exports')) hasDynamicScope = true
           // Only a binding this chunk declares has all of its assignments in this code.
           for (const [name, binding] of bindings) {
-            if (scopes.getDeclaration(name) === null) binding.keepsGetter = true
+            if (!scopes.declared.has(name)) binding.keepsGetter = true
           }
           break
         case 'WithStatement':
           hasDynamicScope = true
           break
         case 'CallExpression':
-          if (node.callee.type === 'Identifier' && node.callee.name === 'eval') hasDynamicScope = true
+          // Only the global `eval` runs code in this scope. A parameter or function with that name is an ordinary call.
+          if (node.callee.type === 'Identifier' && node.callee.name === 'eval' && !scopes.declared.has('eval') && !scopes.isLocal('eval', position)) hasDynamicScope = true
           break
         case 'AssignmentExpression': {
           if (node.left.type !== 'Identifier') {
@@ -113,7 +110,7 @@ export function plainExports(fileName: string, code: string, exportNames: string
           const binding = exportedBinding(node.left.name)
           if (binding === undefined) break
           // Inside a function with its own `exports`, such as a wrapped CommonJS module, the chunk's object is out of reach.
-          if (scopes.getDeclaration('exports') === null) binding.assignments.push(node.start)
+          if (!scopes.isLocal('exports', position)) binding.assignments.push(node.start)
           else binding.keepsGetter = true
           break
         }
@@ -178,6 +175,87 @@ export function plainExports(fileName: string, code: string, exportNames: string
     for (const start of binding.assignments) output.appendLeft(start, targets)
   }
   return output.toString()
+}
+
+/** Collect declarations before looking at writes, including declarations later in the same scope. */
+function chunkScopes(program: ESTree.Program) {
+  const declared = new Set<string>()
+  const locals = new Map<string, ESTree.Node[]>()
+  const lexical: ESTree.Node[] = []
+  const functions: ESTree.Node[] = []
+
+  function declare(name: string, scope: ESTree.Node | undefined) {
+    if (scope === undefined) {
+      declared.add(name)
+      return
+    }
+    const regions = locals.get(name)
+    if (regions === undefined) locals.set(name, [scope])
+    else regions.push(scope)
+  }
+
+  function pattern(target: ESTree.Node, scope: ESTree.Node | undefined) {
+    const names = targetNames(target)
+    if (names === undefined) throw new Error('Unknown binding pattern in framework chunk.')
+    for (const name of names) declare(name, scope)
+  }
+
+  walk(program, {
+    enter(node) {
+      switch (node.type) {
+        case 'FunctionDeclaration':
+        case 'FunctionExpression':
+        case 'ArrowFunctionExpression':
+          if (node.type === 'FunctionDeclaration' && node.id !== null) declare(node.id.name, lexical.at(-1))
+          if (node.type === 'FunctionExpression' && node.id !== null) declare(node.id.name, node)
+          if (node.type !== 'ArrowFunctionExpression') declare('arguments', node)
+          for (const param of node.params) pattern(param, node)
+          // Body vars are invisible to parameter initializers, including closures created there.
+          functions.push(node.body)
+          break
+        case 'StaticBlock':
+          functions.push(node)
+          lexical.push(node)
+          break
+        case 'BlockStatement':
+        case 'SwitchStatement':
+        case 'ForStatement':
+        case 'ForInStatement':
+        case 'ForOfStatement':
+          lexical.push(node)
+          break
+        case 'CatchClause':
+          if (node.param !== null) pattern(node.param, node)
+          break
+        case 'ClassDeclaration':
+          if (node.id !== null) declare(node.id.name, lexical.at(-1))
+          break
+        case 'ClassExpression':
+          if (node.id !== null) declare(node.id.name, node)
+          break
+        case 'VariableDeclaration': {
+          const scope = node.kind === 'var' ? functions.at(-1) : lexical.at(-1)
+          for (const declarator of node.declarations) pattern(declarator.id, scope)
+          break
+        }
+      }
+    },
+    leave(node) {
+      if (lexical.at(-1) === node) lexical.pop()
+      if (functions.at(-1) === node) functions.pop()
+    },
+  })
+
+  function isLocal(name: string, position: number) {
+    const regions = locals.get(name)
+    if (regions === undefined) return false
+    return regions.some(scope => {
+      // Only the cases share the switch's lexical environment.
+      const start = scope.type === 'SwitchStatement' ? scope.discriminant.end : scope.start
+      return start <= position && position < scope.end
+    })
+  }
+  return { declared: declared, isLocal: isLocal }
 }
 
 function exportReference(name: string) {

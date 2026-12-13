@@ -128,14 +128,19 @@ test('code that can assign bindings without naming them keeps every getter', () 
   expect(plainExports('chunk.js', code, ['value'])).toBe(code)
 })
 
+test('a call of a parameter named eval does not keep the getters', () => {
+  const code = plainExports('chunk.js', `var value = 1;\nfunction set(eval) {\n\teval(() => {});\n\tvalue = 2;\n}\n${getter('value')}`, ['value'])
+  expect(runChunk(code, `set((callback) => callback()); return [exports.value, kind('value')]`)).toEqual([2, 'data'])
+})
+
 test('an export defined before its let or class declaration keeps its getter', () => {
   const code = `${getter('late')}\n${getter('Late')}\nlet late = 1;\nclass Late {}`
   expect(plainExports('chunk.js', code, ['late', 'Late'])).toBe(code)
 })
 
-test('a getter that reads another chunk stays as it is', () => {
-  const code = `const require_other = require("./other.js");\n${getter('value', 'require_other.value')}`
-  expect(plainExports('chunk.js', code, ['value'])).toBe(code)
+test('a getter that reads another chunk or returns a constant stays as it is', () => {
+  const code = `const require_other = require("./other.js");\n${getter('value', 'require_other.value')}\n${getter('version', '"1.2.3"')}`
+  expect(plainExports('chunk.js', code, ['value', 'version'])).toBe(code)
 })
 
 test('an export getter in an unknown form fails the build', () => {
