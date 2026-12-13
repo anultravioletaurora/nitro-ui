@@ -1,0 +1,12 @@
+def localRepo = new File(System.getProperty('user.home'), 'robo-repo')
+gradle.beforeSettings { settings ->
+    if (!localRepo.isDirectory()) return
+    def repos = settings.dependencyResolutionManagement.repositories
+    def local = repos.maven { r ->
+        r.name = 'localRobolectricSdk'
+        r.url = localRepo.toURI()
+        r.content { c -> c.includeModule('org.robolectric', 'android-all-instrumented') }
+    }
+    repos.remove(local)
+    repos.addFirst(local)
+}
