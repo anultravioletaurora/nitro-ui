@@ -1,0 +1,1 @@
+set -o pipefail; mkdir -p "$EVIDENCE_DIR"; export REPO="$PWD"; cd probe && bun test ./isListening.test.ts 2>&1 | tee "$EVIDENCE_DIR/isListening.txt" | grep -E 'SOURCE|HOSTS|DNS|RESULT|pass|fail|error|Error' 

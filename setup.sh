@@ -1,0 +1,1 @@
+bun --version; cat /proc/sys/net/ipv6/bindv6only || true; ip -6 addr show lo || true
