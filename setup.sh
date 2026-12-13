@@ -1,0 +1,1 @@
+mkdir -p /tmp/jestcmp && cd /tmp/jestcmp && printf '{"name":"jestcmp","private":true}' > package.json && bun add expect@30.2.0 > /tmp/jestcmp/install.log 2>&1; echo install-exit=$?; ls /tmp/jestcmp/node_modules/expect/build/index.js

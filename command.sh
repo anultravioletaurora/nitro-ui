@@ -1,0 +1,1 @@
+REPO=$(pwd); mkdir -p "${EVIDENCE_DIR:-/tmp/evidence}"; cd /tmp && bun "$REPO/harness-check/compare.ts"
