@@ -1,0 +1,1 @@
+bun install > "$EVIDENCE_DIR/install.log" 2>&1; echo "bun install exit=$?"; tail -5 "$EVIDENCE_DIR/install.log"
