@@ -1,0 +1,39 @@
+WSS://example.com/socket
+Ws://example.com/
+wS://example.com/
+wss://example.com/socket#frag
+wss://example.com/#
+WSS://example.com/#frag
+wss://example.com/socket
+ws://example.com/a?b=1
+wss://[::1]:8080/x
+WSS://[::1]:8080/x
+https://example.com/
+HTTP://example.com/
+example.com
+wss://
+ws://example.com
+ws://example.com?x=1
+ws://example.com#
+ws://example.com/a?next=http://x/y
+ws://example.com/a?next=wss://x/y#z
+ws://example.com/%23notfrag
+ws://user:pa#ss@example.com/
+ws://user@example.com/
+ws://example.com:0/
+ws://example.com:/
+ws://example.com:65535/
+ws://example.com:65536/
+ws://:80/
+ws://example.com/a b
+ ws://example.com/
+ws://example.com/ 
+	ws://example.com/
+ws ://example.com/
+ws:/example.com/
+ws:example.com
+ws://exa mple.com/
+ws://[::1/
+ws://[zz]/
+ws://example.com/path#
+WS://EXAMPLE.COM/PATH

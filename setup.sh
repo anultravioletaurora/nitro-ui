@@ -1,0 +1,1 @@
+sw_vers; clang++ --version | head -1; xcrun swiftc --version 2>&1 | head -1
