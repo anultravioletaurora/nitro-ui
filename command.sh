@@ -1,0 +1,1 @@
+mkdir -p "$EVIDENCE_DIR"; bun --version; bun test ./scripts/performance/runtimeSweep.probe.test.ts 2>&1 | tee "$EVIDENCE_DIR/runtimeSweep-probe.log" | tail -40; exit ${PIPESTATUS[0]}
