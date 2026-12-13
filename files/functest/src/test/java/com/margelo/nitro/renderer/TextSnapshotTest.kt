@@ -1,0 +1,147 @@
+package com.margelo.nitro.renderer
+
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.ContextThemeWrapper
+import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TextSnapshotTest {
+  private val plainTextMethod =
+    NativeTextInputView::class.java.methods.firstOrNull { it.name == "plainText" && it.parameterCount == 0 }
+  private val mismatches = mutableListOf<String>()
+  private var decide: (String, String) -> String = { _, p -> p }
+  private var steps = 0
+  private var changedSteps = 0
+  private var currentStep = "init"
+  private val progress = File("/tmp/snapshot-progress.txt")
+
+  private fun log(s: String) { progress.appendText(s + "\n") }
+
+  private fun read(e: NativeTextInputView): String =
+    (plainTextMethod?.invoke(e) as String?) ?: e.text.toString()
+
+  private fun newEditor(): NativeTextInputView =
+    NativeTextInputView(
+      ContextThemeWrapper(RuntimeEnvironment.getApplication(), android.R.style.Theme_Material_Light)
+    )
+
+  private fun verify(e: NativeTextInputView, where: String) {
+    val cached = read(e)
+    val actual = e.text.toString()
+    if (cached != actual) {
+      mismatches += "[$currentStep] $where: plainText=\"${cached.take(30)}\"(len ${cached.length}) text=\"${actual.take(30)}\"(len ${actual.length})"
+    }
+  }
+
+  private fun startWatchdog(): Thread {
+    val target = Thread.currentThread()
+    val w = Thread {
+      try {
+        for (round in 1..3) {
+          Thread.sleep(25000)
+          val sb = StringBuilder("WATCHDOG round=$round step=$currentStep mismatches=${mismatches.size}\n")
+          target.stackTrace.take(45).forEach { sb.append("WATCHDOG   at ").append(it).append('\n') }
+          print(sb)
+          log(sb.toString())
+        }
+      } catch (_: InterruptedException) {}
+    }
+    w.isDaemon = true
+    w.start()
+    return w
+  }
+
+  private fun step(e: NativeTextInputView, name: String, action: () -> Unit) {
+    currentStep = name
+    log("step start: $name")
+    val len = e.length()
+    e.setSelection(len / 2)
+    e.setSelection(len)
+    read(e)
+    val before = e.text.toString()
+    try {
+      action()
+    } catch (t: Throwable) {
+      println("STEP '$name' threw $t")
+      log("step threw: $name $t")
+      return
+    }
+    verify(e, "after step")
+    steps++
+    if (e.text.toString() != before) changedSteps++
+    log("step done: $name len=${e.length()} mismatches=${mismatches.size}")
+  }
+
+  @Test
+  fun mutationPathsWithSecondWatcherReadingBeforeChange() {
+    log("secondWatcher start")
+    val dog = startWatchdog()
+    try {
+      val e = newEditor()
+      e.onNativeChange = {
+        val s = read(e)
+        if (s != e.text.toString()) {
+          mismatches += "[$currentStep] onNativeChange saw stale plainText \"${s.take(30)}\"(len ${s.length}) while text is \"${e.text.toString().take(30)}\""
+        }
+      }
+      e.decideEdit = { c, p -> decide(c, p) }
+      currentStep = "initial replaceText"
+      e.replaceText("hello world")
+      e.addTextChangedListener(object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { read(e) }
+        override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { verify(e, "watcher.onTextChanged") }
+        override fun afterTextChanged(s: Editable?) { verify(e, "watcher.afterTextChanged") }
+      })
+      log("watcher added")
+      val ic = e.onCreateInputConnection(EditorInfo()) ?: error("no editor connection")
+      log("connection created")
+      decide = { _, p -> p }
+      step(e, "Editable.insert") { e.text.insert(0, "Q") }
+      step(e, "Editable.append") { e.text.append("Z") }
+      step(e, "Editable.delete") { e.text.delete(0, 1) }
+      step(e, "Editable.replace") { e.text.replace(0, 1, "abc") }
+      step(e, "TextView.append") { e.append(" tail") }
+      step(e, "setText") { e.setText("new text") }
+      step(e, "setTextKeepState") { e.setTextKeepState("keep state") }
+      step(e, "Editable.clear") { e.text.clear() }
+      step(e, "Editable.append after clear") { e.text.append("hello world") }
+      step(e, "IC commit over selection") { e.setSelection(0, 5); check(ic.commitText("HOWDY", 1)) }
+      step(e, "IC deleteSurrounding") { check(ic.deleteSurroundingText(2, 0)) }
+      step(e, "IC compose") { check(ic.setComposingText("comp", 1)) }
+      step(e, "IC compose update") { check(ic.setComposingText("compo", 1)) }
+      step(e, "IC commit while composing") { check(ic.commitText("done", 1)) }
+      step(e, "IC finish") { ic.finishComposingText() }
+      step(e, "IC batch") { ic.beginBatchEdit(); ic.commitText("a", 1); ic.commitText("b", 1); ic.endBatchEdit() }
+      step(e, "key A") {
+        e.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_A))
+        e.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_A))
+      }
+      step(e, "key DEL") { e.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL)) }
+      decide = { _, p -> p.uppercase() }
+      step(e, "transform IC commit") { ic.commitText("lower", 1) }
+      step(e, "transform Editable.insert") { e.text.insert(0, "x") }
+      step(e, "transform setText") { e.setText("mixed Case") }
+      decide = { c, _ -> c }
+      step(e, "reject IC commit") { ic.commitText("no", 1) }
+      step(e, "reject setText") { e.setText("rejected") }
+      decide = { _, p -> p }
+      mismatches.take(15).forEach { println("MISMATCH $it") }
+      println("SECONDWATCHER plainText=${plainTextMethod != null} steps=$steps changed=$changedSteps mismatches=${mismatches.size} final=\"${e.text}\"")
+      log("SECONDWATCHER mismatches=${mismatches.size}")
+      assertTrue(mismatches.take(15).joinToString("\n"), mismatches.isEmpty())
+    } finally {
+      dog.interrupt()
+    }
+  }
+}
