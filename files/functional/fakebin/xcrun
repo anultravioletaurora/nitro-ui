@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+DIR="$(cd "$(dirname "$0")" && pwd)"
+( IFS='|'; printf '%s\n' "$*" ) >> "$DIR/log"
+if [ "$1" = simctl ]; then
+  if [ "$2" = list ]; then cat "$DIR/devices.json"; fi
+  exit 0
+fi
+if [ "$1" = xcodebuild ]; then
+  for a in "$@"; do
+    if [ "$a" = -showBuildSettings ]; then cat "$DIR/settings.json"; exit 0; fi
+  done
+  exit 0
+fi
+echo "unexpected xcrun $*" >&2
+exit 1

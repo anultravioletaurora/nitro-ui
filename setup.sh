@@ -1,0 +1,1 @@
+chmod +x functional/fakebin/xcrun && bun --version

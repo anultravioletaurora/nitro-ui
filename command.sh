@@ -1,0 +1,1 @@
+set -o pipefail; mkdir -p "$EVIDENCE_DIR"; cd functional && PATH="$PWD/fakebin:$PATH" bun test ./iosAppPath.test.ts 2>&1 | tee "$EVIDENCE_DIR/ios-app-path.log"
