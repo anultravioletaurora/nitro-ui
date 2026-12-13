@@ -49,4 +49,15 @@ final class HybridScrollView: HybridScrollViewSpec {
 
   // Only Android uses this.
   var isNestedScrollingEnabled: Bool?
+
+  func setFrame(frame: Frame) throws {
+    guard CATransform3DIsIdentity(view.transform3D) else {
+      let baseView: any View = self
+      try baseView.setFrame(frame: frame)
+      return
+    }
+    // Setting the size and then the center would pass through a frame in between. UIKit adjusts the content inset
+    // for that frame and rounds the offset to a pixel, which can leave the content a fraction of a point from the top.
+    view.frame = CGRect(x: frame.x, y: frame.y, width: frame.width, height: frame.height)
+  }
 }
