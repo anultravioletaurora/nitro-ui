@@ -61,13 +61,15 @@ export function plainExports(fileName: string, code: string, exportNames: string
   if (bindings.size === 0) return code
 
   const topLevel = new Set<ESTree.Node>(program.body)
-  const scopes = chunkScopes(program)
-  let position = 0
+  const tracked = new Set(bindings.keys())
+  tracked.add('exports')
+  tracked.add('eval')
+  const scopes = chunkScopes(program, tracked)
   // `eval` and `with` can assign a binding without naming it.
   let hasDynamicScope = false
   let functionDepth = 0
   /** The exported binding `name` refers to here, unless a parameter or variable with the same name hides it. */
-  const exportedBinding = (name: string) => {
+  const exportedBinding = (name: string, position: number) => {
     const binding = bindings.get(name)
     if (binding === undefined || scopes.isLocal(name, position)) return undefined
     return binding
@@ -79,13 +81,12 @@ export function plainExports(fileName: string, code: string, exportNames: string
       return
     }
     for (const name of names) {
-      const binding = exportedBinding(name)
+      const binding = exportedBinding(name, target.start)
       if (binding !== undefined) binding.keepsGetter = true
     }
   }
   walk(program, {
     enter(node, parent) {
-      position = node.start
       switch (node.type) {
         case 'Program':
           // The chunk's own `exports` is a parameter of the function the chunk loader wraps around this code.
@@ -100,18 +101,18 @@ export function plainExports(fileName: string, code: string, exportNames: string
           break
         case 'CallExpression':
           // Only the global `eval` runs code in this scope. A parameter or function with that name is an ordinary call.
-          if (node.callee.type === 'Identifier' && node.callee.name === 'eval' && !scopes.declared.has('eval') && !scopes.isLocal('eval', position)) hasDynamicScope = true
+          if (node.callee.type === 'Identifier' && node.callee.name === 'eval' && !scopes.declared.has('eval') && !scopes.isLocal('eval', node.start)) hasDynamicScope = true
           break
         case 'AssignmentExpression': {
           if (node.left.type !== 'Identifier') {
             keepGetters(node.left)
             break
           }
-          const binding = exportedBinding(node.left.name)
+          const binding = exportedBinding(node.left.name, node.left.start)
           if (binding === undefined) break
           // Inside a function with its own `exports`, such as a wrapped CommonJS module, the chunk's object is out of reach.
-          if (!scopes.isLocal('exports', position)) binding.assignments.push(node.start)
-          else binding.keepsGetter = true
+          if (scopes.isLocal('exports', node.start)) binding.keepsGetter = true
+          else binding.assignments.push(node.start)
           break
         }
         case 'UpdateExpression':
@@ -131,7 +132,7 @@ export function plainExports(fileName: string, code: string, exportNames: string
               continue
             }
             for (const name of targetNames(declarator.id) ?? []) {
-              const binding = exportedBinding(name)
+              const binding = exportedBinding(name, declarator.start)
               if (binding !== undefined) binding.declaredBy = Math.max(binding.declaredBy, node.end)
             }
           }
@@ -139,7 +140,7 @@ export function plainExports(fileName: string, code: string, exportNames: string
         }
         case 'ClassDeclaration': {
           if (node.id === null) break
-          const binding = exportedBinding(node.id.name)
+          const binding = exportedBinding(node.id.name, node.id.start)
           if (binding === undefined) break
           if (topLevel.has(node)) binding.declaredBy = Math.max(binding.declaredBy, node.end)
           else binding.keepsGetter = true
@@ -178,13 +179,14 @@ export function plainExports(fileName: string, code: string, exportNames: string
 }
 
 /** Collect declarations before looking at writes, including declarations later in the same scope. */
-function chunkScopes(program: ESTree.Program) {
+function chunkScopes(program: ESTree.Program, tracked: ReadonlySet<string>) {
   const declared = new Set<string>()
   const locals = new Map<string, ESTree.Node[]>()
   const lexical: ESTree.Node[] = []
-  const functions: ESTree.Node[] = []
+  const varScopes: ESTree.Node[] = []
 
   function declare(name: string, scope: ESTree.Node | undefined) {
+    if (!tracked.has(name)) return
     if (scope === undefined) {
       declared.add(name)
       return
@@ -211,10 +213,10 @@ function chunkScopes(program: ESTree.Program) {
           if (node.type !== 'ArrowFunctionExpression') declare('arguments', node)
           for (const param of node.params) pattern(param, node)
           // Body vars are invisible to parameter initializers, including closures created there.
-          functions.push(node.body)
+          if (node.body !== null) varScopes.push(node.body)
           break
         case 'StaticBlock':
-          functions.push(node)
+          varScopes.push(node)
           lexical.push(node)
           break
         case 'BlockStatement':
@@ -234,7 +236,7 @@ function chunkScopes(program: ESTree.Program) {
           if (node.id !== null) declare(node.id.name, node)
           break
         case 'VariableDeclaration': {
-          const scope = node.kind === 'var' ? functions.at(-1) : lexical.at(-1)
+          const scope = node.kind === 'var' ? varScopes.at(-1) : lexical.at(-1)
           for (const declarator of node.declarations) pattern(declarator.id, scope)
           break
         }
@@ -242,7 +244,7 @@ function chunkScopes(program: ESTree.Program) {
     },
     leave(node) {
       if (lexical.at(-1) === node) lexical.pop()
-      if (functions.at(-1) === node) functions.pop()
+      if (varScopes.at(-1) === node) varScopes.pop()
     },
   })
 
