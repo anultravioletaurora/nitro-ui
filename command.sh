@@ -1,0 +1,1 @@
+set -o pipefail; mkdir -p "$EVIDENCE_DIR"; cd harness-probe && bun test ./double-spy.test.ts --reporter=junit --reporter-outfile="$EVIDENCE_DIR/double-spy.xml" 2>&1 | tail -40
