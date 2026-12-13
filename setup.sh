@@ -1,0 +1,1 @@
+bash .nitro-bench/setup.sh
