@@ -1,0 +1,1 @@
+bash .perf-experiment/setup.sh
