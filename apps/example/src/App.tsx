@@ -157,7 +157,8 @@ function HomeScreen() {
     <View
       layout={{
         flex: 1,
-        paddingTop: insets.top,
+        // On iOS the scroll view reaches the top edge and insets its own content, so UIKit can collapse the large title.
+        paddingTop: Platform.select({ ios: 0, android: insets.top }),
         paddingRight: insets.right,
         paddingBottom: insets.bottom,
         paddingLeft: insets.left,
@@ -230,7 +231,7 @@ export function App({ onReady }: { onReady: () => void }) {
 function ExamplesTab() {
   return (
         <Stack.Navigator initialRouteName="Home">
-          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="Home" component={HomeScreen} options={{ headerLargeTitle: true }} />
           <Stack.Screen name="Animations" component={AnimationsScreen} options={{ androidBackTransition: zoomBackTransition }} />
           <Stack.Screen name="Images" component={ImagesScreen} />
           <Stack.Screen

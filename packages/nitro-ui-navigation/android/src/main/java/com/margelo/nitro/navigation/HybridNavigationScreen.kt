@@ -54,6 +54,9 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
   internal var headerTintArgb: Int? = null
     private set
 
+  // Android toolbars have no large title, so screens show their usual title.
+  override var headerLargeTitle: Boolean = false
+
   override var headerShown: Boolean = true
     set(value) {
       field = value

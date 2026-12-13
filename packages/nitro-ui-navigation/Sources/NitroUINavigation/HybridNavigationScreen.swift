@@ -15,6 +15,8 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
     viewController = try HybridViewController()
     try super.init()
     view.backgroundColor = .systemBackground
+    // Stacks prefer large titles so a screen can opt in, and every other screen keeps a standard title.
+    viewController.viewController.navigationItem.largeTitleDisplayMode = .never
   }
 
   var onAndroidBackPress: (any Callback<(), Void>)? {
@@ -47,6 +49,12 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
 
   var headerTintColor: Double? {
     didSet { needsHeaderTintUpdate = true }
+  }
+
+  var headerLargeTitle = false {
+    didSet {
+      viewController.viewController.navigationItem.largeTitleDisplayMode = headerLargeTitle ? .always : .never
+    }
   }
 
   /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
