@@ -1,0 +1,1 @@
+bash .probe/check.sh

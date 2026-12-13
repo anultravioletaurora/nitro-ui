@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -e
+echo "start $$ $(date +%s%N)" >> "$SHERMES_LOG"
+out=""; src=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out="$2"; shift 2;;
+    -*) shift;;
+    *) src="$1"; shift;;
+  esac
+done
+sleep 0.5
+cat > "$out" <<EOF
+#!/usr/bin/env bash
+exec bun --preload "$SHIM" "$src"
+EOF
+chmod +x "$out"
+echo "end $$ $(date +%s%N)" >> "$SHERMES_LOG"
