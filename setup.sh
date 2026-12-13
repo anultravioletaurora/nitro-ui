@@ -1,0 +1,1 @@
+bash nui-perf-bench/setup.sh
