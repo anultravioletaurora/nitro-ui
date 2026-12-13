@@ -1,0 +1,1 @@
+command -v clang++ >/dev/null 2>&1 || (sudo -n apt-get update -qq && sudo -n apt-get install -y -qq clang >/dev/null) || true; command -v clang++ || ls -d ${ANDROID_HOME:-/nonexistent}/ndk/* 2>/dev/null || echo 'no clang found; will try NDK or g++'
