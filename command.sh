@@ -1,0 +1,1 @@
+mkdir -p "$EVIDENCE_DIR"; xcodebuild -version; cd packages/nitro-ui-cli && bun test ./src/findIOSDevice.experiment.test.ts > "$EVIDENCE_DIR/test.log" 2>&1; code=$?; tail -n 40 "$EVIDENCE_DIR/test.log"; exit $code
