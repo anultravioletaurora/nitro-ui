@@ -1,0 +1,222 @@
+diff --git a/packages/nitro-ui-renderer/src/NitroRendererHostConfig.ts b/packages/nitro-ui-renderer/src/NitroRendererHostConfig.ts
+--- a/packages/nitro-ui-renderer/src/NitroRendererHostConfig.ts
++++ b/packages/nitro-ui-renderer/src/NitroRendererHostConfig.ts
+@@ -366,6 +366,7 @@ export function createNitroRenderer(rootView: View) {
+     reconciler: reconciler,
+     requestLayout: requestLayout,
+     createPortal: createPortal,
++    isRendering: () => reconciler.isAlreadyRendering(),
+     flushSync: flushSync,
+   };
+ }
+diff --git a/packages/nitro-ui-renderer/src/components/List/List.tsx b/packages/nitro-ui-renderer/src/components/List/List.tsx
+--- a/packages/nitro-ui-renderer/src/components/List/List.tsx
++++ b/packages/nitro-ui-renderer/src/components/List/List.tsx
+@@ -131,19 +131,48 @@ function ListInstance<Types>(props: ListProps<Types>) {
+     const warnedTypes = __DEV__ ? new Set<string>() : undefined
+     let connected = true
+     let applying = false
+-    let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
++    // The installed native renderer owns one mutable binding. A payload-only edit
++    // replaces the snapshot it reads, releasing the previous row data.
++    let applied: { snapshot: ListDataSourceSnapshot<Types> } | undefined
+     let pending: ListDataSourceSnapshot<Types> | undefined
+-    // Payloads from an equivalent replacement that native never received.
+-    let refreshedEntries: readonly ListDataSourceEntry<Types>[] | undefined
+ 
+     function apply(snapshot: ListDataSourceSnapshot<Types>) {
+       if (applying) {
+         pending = snapshot
+         return
+       }
+-      const previous = appliedEntries
++      const previous = applied?.snapshot.entries
+       const incoming = snapshot.entries
+-      if (previous !== undefined && previous.length === incoming.length) {
++      // Payloads live in JS. With fixed dimensions and the same identity, the native cell's
++      // position and constraints still apply. A coalesced update can span multiple edits,
++      // so only use the hint if this list applied the immediately preceding revision.
++      const edited = snapshot.editedIndex
++      if (applied !== undefined && previous !== undefined && edited !== undefined &&
++          snapshot.revision === applied.snapshot.revision + 1) {
++        const old = previous[edited]
++        const next = incoming[edited]
++        if (old !== undefined && next !== undefined && old.id === next.id &&
++            old.item.height === next.item.height && old.item.width === next.item.width &&
++            (horizontal ? next.item.width : next.item.height) !== undefined &&
++            renderer.isRendering?.() === false) {
++          applied.snapshot = snapshot
++          if (old.version !== next.version) {
++            for (const slot of slots.values()) {
++              if (slot.index !== edited || slot.entry.id !== next.id) continue
++              slot.entry = next
++              renderer.flushSync(() => {
++                if (slot.refresh !== undefined) slot.refresh()
++                else {
++                  slot.cached = undefined
++                  setRevision((revision) => revision + 1)
++                }
++              })
++            }
++          }
++          return
++        }
++      }
++      if (applied !== undefined && previous !== undefined && previous.length === incoming.length) {
+         // This runs for every replacement. An indexed loop avoids a callback per row.
+         let equivalent = true
+         for (let index = 0; index < incoming.length; index++) {
+@@ -157,28 +186,25 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         if (equivalent) {
+           // Native already has these IDs, versions and order. The renderer it holds
+           // reads the new payloads by index for cells that bind later.
+-          appliedEntries = snapshot.entries
+-          refreshedEntries = snapshot.entries
++          applied.snapshot = snapshot
+           return
+         }
+       }
+ 
+       applying = true
+-      refreshedEntries = undefined
+-      const entries = new Map<string, ListDataSourceEntry<Types>>()
++      const binding = { snapshot: snapshot }
++      const indices = new Map<string, number>()
+       // UIKit can ask for outgoing cells while an animated snapshot is applying.
+       // Those are rare, so the lookup of previous rows is built only on the first miss.
+-      let outgoingEntries: readonly ListDataSourceEntry<Types>[] | undefined = appliedEntries
++      let outgoingEntries: readonly ListDataSourceEntry<Types>[] | undefined = previous
+       let outgoing: Map<string, ListDataSourceEntry<Types>> | undefined
+       function findEntry(itemId: string, index: number): ListDataSourceEntry<Types> | undefined {
+-        const refreshed = refreshedEntries?.[index]
+-        if (refreshed !== undefined && refreshed.id === itemId) {
+-          return refreshed
+-        }
+-        const entry = entries.get(itemId)
+-        if (entry !== undefined || outgoingEntries === undefined) {
+-          return entry
+-        }
++        const entries = binding.snapshot.entries
++        const current = entries[index]
++        if (current?.id === itemId) return current
++        const position = indices.get(itemId)
++        if (position !== undefined) return entries[position]
++        if (outgoingEntries === undefined) return undefined
+         if (outgoing === undefined) {
+           outgoing = new Map()
+           for (const previous of outgoingEntries) {
+@@ -189,7 +215,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+       }
+       const descriptors: ListItemDescriptor[] = []
+       for (const entry of snapshot.entries) {
+-        entries.set(entry.id, entry)
++        indices.set(entry.id, descriptors.length)
+         descriptors.push({
+           id: entry.id,
+           type: entry.item.type,
+@@ -246,12 +272,12 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         if (connected === false) {
+           return
+         }
+-        appliedEntries = snapshot.entries
++        applied = binding
+         outgoingEntries = undefined
+         outgoing = undefined
+         let removedSlot = false
+         for (const [cellId, slot] of slots) {
+-          if (entries.has(slot.entry.id) === false) {
++          if (indices.has(slot.entry.id) === false) {
+             slots.delete(cellId)
+             removedSlot = true
+           }
+diff --git a/packages/nitro-ui-renderer/src/components/List/ListDataSource.ts b/packages/nitro-ui-renderer/src/components/List/ListDataSource.ts
+--- a/packages/nitro-ui-renderer/src/components/List/ListDataSource.ts
++++ b/packages/nitro-ui-renderer/src/components/List/ListDataSource.ts
+@@ -51,6 +51,9 @@ export interface ListDataSourceEntry<Types> {
+ export interface ListDataSourceSnapshot<Types> {
+   readonly entries: readonly ListDataSourceEntry<Types>[]
+   readonly animated: boolean
++  readonly revision: number
++  /** Only this row was edited relative to the preceding revision. */
++  readonly editedIndex?: number | undefined
+ }
+ 
+ /**
+@@ -69,6 +72,7 @@ export class ListDataSource<Types> {
+   private snapshot: ListDataSourceSnapshot<Types> = {
+     entries: [],
+     animated: false,
++    revision: 0,
+   }
+   private readonly listeners = new Set<(snapshot: ListDataSourceSnapshot<Types>) => void>()
+   private config: ListDataSourceConfig<Types>
+@@ -154,12 +158,12 @@ export class ListDataSource<Types> {
+     this.ensureActive()
+     this.validateIndex(index, false)
+     const id = this.validateItem(item)
+-    this.validateUniqueIdentity(id, index)
+     const existing = this.snapshot.entries[index]
+     if (existing === undefined) {
+       throw new Error('ListDataSource item is missing at a valid index.')
+     }
+     let version: number
++    if (existing.id !== id) this.validateUniqueIdentity(id)
+     if (existing.id === id && this.isContentEqual(existing.item, item)) {
+       version = existing.version
+     } else {
+@@ -168,7 +172,7 @@ export class ListDataSource<Types> {
+     }
+     const entries = [...this.snapshot.entries]
+     entries[index] = { id: id, item: item, version: version }
+-    this.publish(entries, true)
++    this.publish(entries, true, index)
+   }
+ 
+   /** Removes the row at index. Animates the change. */
+@@ -224,7 +228,7 @@ export class ListDataSource<Types> {
+     this.config = {}
+     const listeners = [...this.listeners]
+     this.listeners.clear()
+-    this.snapshot = { entries: [], animated: false }
++    this.snapshot = { entries: [], animated: false, revision: this.snapshot.revision + 1 }
+     for (const listener of listeners) {
+       listener(this.snapshot)
+     }
+@@ -250,9 +254,9 @@ export class ListDataSource<Types> {
+     return listItemId(item.type, item.key)
+   }
+ 
+-  private validateUniqueIdentity(id: string, replacedIndex?: number): void {
+-    for (const [index, entry] of this.snapshot.entries.entries()) {
+-      if (entry.id === id && index !== replacedIndex) {
++  private validateUniqueIdentity(id: string): void {
++    for (const entry of this.snapshot.entries) {
++      if (entry.id === id) {
+         throw new Error(`ListDataSource contains a duplicate type and key: ${id}.`)
+       }
+     }
+@@ -272,8 +276,10 @@ export class ListDataSource<Types> {
+     return compare(oldItem, newItem)
+   }
+ 
+-  private publish(entries: readonly ListDataSourceEntry<Types>[], animated: boolean): void {
+-    const snapshot: ListDataSourceSnapshot<Types> = { entries: entries, animated: animated }
++  private publish(entries: readonly ListDataSourceEntry<Types>[], animated: boolean, editedIndex?: number): void {
++    const snapshot: ListDataSourceSnapshot<Types> = {
++      entries: entries, animated: animated, revision: this.snapshot.revision + 1, editedIndex: editedIndex,
++    }
+     this.snapshot = snapshot
+     const listeners = [...this.listeners]
+     for (const listener of listeners) {
+diff --git a/packages/nitro-ui-renderer/src/contexts/RendererContext.ts b/packages/nitro-ui-renderer/src/contexts/RendererContext.ts
+--- a/packages/nitro-ui-renderer/src/contexts/RendererContext.ts
++++ b/packages/nitro-ui-renderer/src/contexts/RendererContext.ts
+@@ -4,6 +4,8 @@ import type { ReactRoot } from '../types/ReactRoot'
+ /** Operations NitroUI components use on the renderer that owns their tree. */
+ export interface RendererContextValue {
+   createPortal(children: ReactNode, container: ReactRoot, key: string): ReactPortal
++  /** A direct cell refresh is only safe outside a React render or commit. */
++  isRendering?(): boolean
+   flushSync(update: () => void, portal?: ReactRoot): void
+ }
+ 
