@@ -28,7 +28,7 @@ function Label({ value, tick, label }: { value: string; tick: number; label: Ref
 }
 
 function Title({ description, tick, label }: { description: { title: string }; tick: number; label: RefObject<TextRef | null> }) {
-  return <Text ref={label}>{`${description.title} #${tick}`}</Text>
+  return <Text ref={label} numberOfLines={1} iosRenderer="core-text">{`${description.title} #${tick}`}</Text>
 }
 
 function Gate({ gate }: { gate: Promise<void> | undefined }) {
