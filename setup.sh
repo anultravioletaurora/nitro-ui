@@ -1,0 +1,1 @@
+grep -n 'unicodeScalars.firstIndex' packages/nitro-ui-renderer/Sources/NitroUIRenderer/Components/TextLine.swift && xcrun swiftc -O -wmo bench/firstline/main.swift -o bench/firstline/firstline_bench

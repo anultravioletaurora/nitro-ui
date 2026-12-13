@@ -1,0 +1,1 @@
+./bench/firstline/firstline_bench; echo '--- environment ---'; sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; xcrun swiftc --version 2>&1; echo 'build: swiftc -O -wmo (release), extracted function only, no CoreText/UIKit, macOS host not iOS device'
