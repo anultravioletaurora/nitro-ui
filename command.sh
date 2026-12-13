@@ -1,0 +1,1 @@
+out="${EVIDENCE_DIR:-/tmp/evidence}"; mkdir -p "$out"; bun run packages/nitro-ui-harness/src/pr-probe.ts 2>&1 | tee "$out/probe.txt"; exit ${PIPESTATUS[0]}
