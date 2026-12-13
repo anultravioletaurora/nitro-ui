@@ -1,0 +1,1 @@
+bash packages/bundler/bench-export-reads/run.sh
