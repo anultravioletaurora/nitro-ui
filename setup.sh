@@ -1,0 +1,1 @@
+set +e; LOGDIR="${EVIDENCE_DIR:-/tmp/evidence}"; mkdir -p "$LOGDIR"; bun --version; bun install --frozen-lockfile --ignore-scripts > "$LOGDIR/install.log" 2>&1; s=$?; tail -15 "$LOGDIR/install.log"; exit $s
