@@ -44,6 +44,12 @@ test('the copy is replaced when the reconciler stores the cache under another fi
   expect(code).not.toContain('array.slice()')
 })
 
+test('a reconciler module that only mentions the hook does not fail the build', async () => {
+  const code = await transformed(join(fixtures, 'react-reconciler/split/index.js'))
+  expect(code).toContain('useMemoCache: useCache')
+  expect(code).toMatch(/memoCache: \{\s*data: current\.data,/)
+})
+
 test('a reconciler module without the cache is left alone', async () => {
   const code = await transformed(join(fixtures, 'react-reconciler/otherModule.js'))
   expect(code).toContain('return array.slice()')

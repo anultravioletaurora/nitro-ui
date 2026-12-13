@@ -17,19 +17,22 @@ import { propertyName } from './propertyName'
  * Rules of React: the compiler stores the inputs of a memoized value together with the value. React itself still
  * ships with the flag off outside Meta's web build.
  *
- * The build fails when the copy is not found exactly once, so a `react-reconciler` update can't bring it back
- * unnoticed.
+ * Every copy of `react-reconciler` in the bundle is changed, so all renderers of an app behave the same.
+ *
+ * The build fails when the bundle contains reconciler modules that mention `useMemoCache` and none of them has the
+ * copy, or when one of them has it twice, so a `react-reconciler` update can't bring the copy back unnoticed.
+ * `react/compiler-runtime` calls the hook by that name, so a reconciler that implements the cache mentions it.
  *
  * TODO: Remove this plugin once the pinned `react-reconciler` is published with `enableNoCloningMemoCache` on
  * (https://github.com/facebook/react/blob/main/packages/shared/ReactFeatureFlags.js). The build then fails here with
  * "found 0".
  */
 export function shareMemoCache(): Plugin {
+  /** Whether each reconciler module that mentions the hook had the copy when it was last transformed. */
+  const shared = new Map<string, boolean>()
   return {
     name: 'share-memo-cache',
     transform: {
-      // `react/compiler-runtime` calls the hook by this name, so every reconciler module that implements the cache
-      // contains it, whatever the cache's own fields are called.
       filter: { id: /[\\/]react-reconciler[\\/]/, code: 'useMemoCache' },
       handler(code, id) {
         const program = this.parse(code, { lang: 'js' })
@@ -42,15 +45,25 @@ export function shareMemoCache(): Plugin {
           },
         })
         const [copy, ...others] = copies
-        if (copy === undefined || others.length > 0) {
-          this.error(`Expected one copy of the React Compiler memo cache (\`data: current.data.map(function (array) { return array.slice() })\`) in ${id}, found ${copies.length}. This react-reconciler version needs an updated shareMemoCache plugin in nitro-ui-bundler.`)
-        }
+        if (others.length > 0) this.error(mismatch(id, copies.length))
+        shared.set(id, copy !== undefined)
+        // A module that only mentions the hook. `buildEnd` checks that another module had the copy.
+        if (copy === undefined) return undefined
         const output = new RolldownMagicString(code)
         output.overwrite(copy.call.start, copy.call.end, code.slice(copy.source.start, copy.source.end))
         return { code: output }
       },
     },
+    buildEnd(error) {
+      if (error !== undefined || shared.size === 0) return
+      if ([...shared.values()].includes(true)) return
+      this.error(mismatch([...shared.keys()].join(', '), 0))
+    },
   }
+}
+
+function mismatch(modules: string, found: number) {
+  return `Expected one copy of the React Compiler memo cache (\`data: current.data.map(function (array) { return array.slice() })\`) in ${modules}, found ${found}. This react-reconciler version needs an updated shareMemoCache plugin in nitro-ui-bundler.`
 }
 
 interface MemoCacheCopy {
