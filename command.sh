@@ -1,0 +1,1 @@
+LOGDIR="${EVIDENCE_DIR:-/tmp}"; mkdir -p "$LOGDIR"; cd packages/bundler && bun test ./tests/emittedChunk.test.ts > "$LOGDIR/test.log" 2>&1; status=$?; tail -70 "$LOGDIR/test.log"; echo "exit=$status"; exit $status
