@@ -1,0 +1,1 @@
+set -euo pipefail; grep -c 'indices.updateValue(index, forKey: item.id)' packages/nitro-ui-renderer/Sources/NitroUIRenderer/Components/List/NativeListSnapshot.swift || echo 'note: checkout snapshot differs from PR head text'; cd .perf-experiment && xcrun swiftc -O -D BASE bench.swift -o base && xcrun swiftc -O bench.swift -o head && ls -la base head
