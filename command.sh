@@ -1,0 +1,1 @@
+bash .bench-list-index/run.sh

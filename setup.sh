@@ -1,0 +1,1 @@
+set -euo pipefail; mkdir -p .bench-list-index/out; chmod +x .bench-list-index/run.sh; xcrun swiftc -O -wmo .bench-list-index/ListIndexBench.swift -o .bench-list-index/out/bench; .bench-list-index/out/bench base 5 20; .bench-list-index/out/bench head 5 20
