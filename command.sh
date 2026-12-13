@@ -1,0 +1,1 @@
+cd packages/bundler && bun test tests/emittedChunk.test.ts > "$EVIDENCE_DIR/test.log" 2>&1; status=$?; grep -E '^\[(emitted-chunk|dynamic-import|plain-bundle)\]|\(pass\)|\(fail\)|error:|Expected|Received| pass$| fail$' "$EVIDENCE_DIR/test.log" | head -60; echo "exit=$status"; exit $status
