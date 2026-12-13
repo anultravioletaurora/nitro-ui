@@ -1,0 +1,1 @@
+bash .perf-verify/setup.sh
