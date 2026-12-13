@@ -1,0 +1,1 @@
+set -o pipefail; bun test packages/create-nitro-ui/test-pr/keywords.test.ts 2>&1 | tee "$EVIDENCE_DIR/test.log" | grep -E '^\[|\(pass\)|\(fail\)|pass$|fail$|Ran|error' | head -120
