@@ -1,0 +1,1 @@
+set -o pipefail; export EVIDENCE_DIR="${EVIDENCE_DIR:-/tmp/evidence}"; mkdir -p "$EVIDENCE_DIR"; cd packages/nitro-ui-harness && bun test test/step-watchdog.test.ts --timeout 60000 2>&1 | tee "$EVIDENCE_DIR/bun-test.log" | grep -E 'RESULT|stopped responding|Ignored|expect\(|Expected|Received|\(pass\)|\(fail\)|^ *[0-9]+ (pass|fail)|error:' | head -40
