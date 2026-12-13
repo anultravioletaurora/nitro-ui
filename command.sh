@@ -1,0 +1,1 @@
+bash .memo-bench/run.sh

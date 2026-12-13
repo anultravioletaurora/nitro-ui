@@ -1,0 +1,1 @@
+bash .memo-bench/setup.sh
