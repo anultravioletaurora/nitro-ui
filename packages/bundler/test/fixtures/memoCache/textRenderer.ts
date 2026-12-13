@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, type ReactNode } from 'react'
 import createReconciler, { type HostConfig } from 'react-reconciler'
 import { DefaultEventPriority } from 'react-reconciler/constants'
 
@@ -54,6 +54,14 @@ export function createTextRoot() {
     supportsHydration: false,
     supportsMicrotasks: true,
     isPrimaryRenderer: true,
+    rendererVersion: '0.0.0',
+    rendererPackageName: 'text-renderer',
+    extraDevToolsConfig: null,
+    bindToConsole(methodName, args) {
+      const method: unknown = Reflect.get(console, methodName)
+      if (typeof method !== 'function') throw new Error(`console.${methodName} is not a function.`)
+      return () => Reflect.apply(method, console, args)
+    },
     createInstance: unsupported,
     appendInitialChild: unsupported,
     finalizeInitialChildren: unsupported,
@@ -135,6 +143,12 @@ export function createTextRoot() {
     maySuspendCommit() {
       return false
     },
+    maySuspendCommitOnUpdate() {
+      return false
+    },
+    maySuspendCommitInSyncRender() {
+      return false
+    },
     preloadInstance() {
       return false
     },
@@ -144,6 +158,9 @@ export function createTextRoot() {
     waitForCommitToBeReady() {
       return null
     },
+    getSuspendedCommitReason() {
+      return null
+    },
     getInstanceFromNode: unsupported,
     beforeActiveInstanceBlur() {},
     afterActiveInstanceBlur() {},
@@ -151,16 +168,7 @@ export function createTextRoot() {
     getInstanceFromScope: unsupported,
     resetFormInstance() {},
     NotPendingTransition: null,
-    HostTransitionContext: {
-      $$typeof: Symbol.for('react.context'),
-      // @ts-expect-error The reconciler only reads the current value.
-      Provider: null,
-      // @ts-expect-error The reconciler only reads the current value.
-      Consumer: null,
-      _currentValue: null,
-      _currentValue2: null,
-      _threadCount: 0,
-    },
+    HostTransitionContext: createContext(null),
   }
   const reconciler = createReconciler(hostConfig)
   const container: Container = { children: [] }
