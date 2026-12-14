@@ -72,7 +72,7 @@ private constructor(private val control: ButtonView, override val nativeState: V
 
   /** Maps the style to a Material button: text, tonal, outlined or filled. */
   private fun applyStyle() {
-    val primary = color(com.google.android.material.R.attr.colorPrimary)
+    val primary = color(androidx.appcompat.R.attr.colorPrimary)
     when (buttonStyle) {
       ButtonStyle.FILLED,
       ButtonStyle.PROMINENTGLASS -> {
