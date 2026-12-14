@@ -51,6 +51,13 @@ namespace NitroUIRenderer { class Frame; }
 namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
 // Forward declaration of `AnimationCurve` to properly resolve imports.
 namespace NitroUIRenderer { class AnimationCurve; }
+// Forward declaration of `HybridButtonSpec_cxx` to properly resolve imports.
+namespace NitroUIRenderer { class HybridButtonSpec_cxx; }
+namespace swift { class String; }
+// Forward declaration of `ButtonStyle` to properly resolve imports.
+namespace NitroUIRenderer { class ButtonStyle; }
+// Forward declaration of `ButtonControlSize` to properly resolve imports.
+namespace NitroUIRenderer { class ButtonControlSize; }
 // Forward declaration of `Point` to properly resolve imports.
 namespace NitroUIRenderer { class Point; }
 // Forward declaration of `LinearGradientOptions` to properly resolve imports.
@@ -59,7 +66,6 @@ namespace NitroUIRenderer { class LinearGradientOptions; }
 namespace NitroUIRenderer { class BoxShadowOptions; }
 // Forward declaration of `HybridFontsSpec_cxx` to properly resolve imports.
 namespace NitroUIRenderer { class HybridFontsSpec_cxx; }
-namespace swift { class String; }
 #include <NitroModules/ArrayBuffer.hpp>
 // Forward declaration of `GestureRecognizerState` to properly resolve imports.
 namespace NitroUIRenderer { class GestureRecognizerState; }
@@ -164,6 +170,8 @@ namespace margelo::nitro::renderer { class HybridWindowSceneSpecSwift; }
 namespace margelo::nitro::renderer { class HybridWindowSpecSwift; }
 // Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
+// Forward declaration of `HybridButtonSpecSwift` to properly resolve imports.
+namespace margelo::nitro::renderer { class HybridButtonSpecSwift; }
 // Forward declaration of `HybridFontsSpecSwift` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridFontsSpecSwift; }
 // Forward declaration of `HybridLongPressGestureRecognizerSpecSwift` to properly resolve imports.
@@ -287,6 +295,14 @@ namespace margelo::nitro::renderer::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridButtonSpecSwift>;
+  using std__weak_ptr_margelo__nitro__renderer__HybridButtonSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridButtonSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__renderer__HybridButtonSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_Button_to_View(const std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_& value);
   using std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridFontsSpecSwift>;
   using std__weak_ptr_margelo__nitro__renderer__HybridFontsSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridFontsSpecSwift>;
   inline std__weak_ptr_margelo__nitro__renderer__HybridFontsSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_& value) {

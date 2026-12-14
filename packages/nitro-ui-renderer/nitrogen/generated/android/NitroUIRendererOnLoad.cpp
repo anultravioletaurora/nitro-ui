@@ -19,6 +19,7 @@
 #include <NitroUIRenderer/private/JHybridWindowSceneSpec.hpp>
 #include <NitroUIRenderer/private/JHybridViewSpec.hpp>
 #include <NitroUIRenderer/private/JHybridGestureRecognizerSpec.hpp>
+#include <NitroUIRenderer/private/JHybridButtonSpec.hpp>
 #include <NitroUIRenderer/private/JHybridFontsSpec.hpp>
 #include <NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp>
 #include <NitroUIRenderer/private/JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
@@ -65,6 +66,7 @@ namespace margelo::nitro::renderer {
     margelo::nitro::renderer::JHybridWindowSceneSpec::CxxPart::registerNatives();
     margelo::nitro::renderer::JHybridViewSpec::CxxPart::registerNatives();
     margelo::nitro::renderer::JHybridGestureRecognizerSpec::CxxPart::registerNatives();
+    margelo::nitro::renderer::JHybridButtonSpec::CxxPart::registerNatives();
     margelo::nitro::renderer::JHybridFontsSpec::CxxPart::registerNatives();
     margelo::nitro::renderer::JHybridLongPressGestureRecognizerSpec::CxxPart::registerNatives();
     margelo::nitro::renderer::JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::registerNatives();
@@ -100,6 +102,7 @@ namespace margelo::nitro::renderer {
     HybridClassRegistry::registerHybridClass("renderer.Animator", JHybridAnimatorSpec::Class::get());
     HybridClassRegistry::registerHybridClass("renderer.Appearance", JHybridAppearanceSpec::Class::get());
     HybridClassRegistry::registerHybridClass("renderer.Application", JHybridApplicationSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("renderer.Button", JHybridButtonSpec::Class::get());
     HybridClassRegistry::registerHybridClass("renderer.ContainerView", JHybridContainerViewSpec::Class::get());
     HybridClassRegistry::registerHybridClass("renderer.Fonts", JHybridFontsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("renderer.GestureRecognizer", JHybridGestureRecognizerSpec::Class::get());

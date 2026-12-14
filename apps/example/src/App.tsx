@@ -32,6 +32,7 @@ import { InitialSheetScreen, consumeInitialSheet, restoreSheetOnNextLaunch } fro
 import { ScrollContentOffsetScreen } from './ScrollContentOffsetScreen';
 import { PlatformScreen } from './PlatformScreen';
 import { ShadowsScreen } from './ShadowsScreen';
+import { ButtonsScreen } from './ButtonsScreen';
 import { SplitViewScreen } from './SplitViewScreen';
 import { ScrollViewScreen } from './ScrollViewScreen';
 import homeIcon from './assets/icons/home.svg';
@@ -50,6 +51,7 @@ type Routes = {
   Colors: undefined
   Appearance: undefined
   Shadows: undefined
+  Buttons: undefined
   MaskedView: undefined
   RestoredSheet: undefined
   ScrollContentOffset: undefined
@@ -182,6 +184,7 @@ function HomeScreen() {
           {Application.supportsShadows && <Item text="Shadows" onTap={() => navigation.push('Shadows')} />}
           <Item text="Colors" onTap={() => navigation.push('Colors')} />
           <Item text="Appearance" onTap={() => navigation.push('Appearance')} />
+          <Item text="Buttons" onTap={() => navigation.push('Buttons')} />
           <Item text="Alpha masks" onTap={() => navigation.push('MaskedView')} />
           <Item text="Native List" onTap={() => navigation.push('List')} />
           <Item text="Scroll view" onTap={() => navigation.push('ScrollView')} />
@@ -244,6 +247,7 @@ function ExamplesTab() {
           <Stack.Screen name="Shadows" component={ShadowsScreen} />
           <Stack.Screen name="Colors" component={ColorsScreen} options={{ headerTintColor: '#e5484d' }} />
           <Stack.Screen name="Appearance" component={AppearanceScreen} />
+          <Stack.Screen name="Buttons" component={ButtonsScreen} />
           <Stack.Screen name="MaskedView" component={MaskedViewScreen} options={{ title: 'Alpha masks' }} />
           <Stack.Screen name="List" component={ListScreen} options={{ title: 'Native List' }} />
           <Stack.Screen name="ScrollContentOffset" component={ScrollContentOffsetScreen} options={{ title: 'Scroll content offsets' }} />

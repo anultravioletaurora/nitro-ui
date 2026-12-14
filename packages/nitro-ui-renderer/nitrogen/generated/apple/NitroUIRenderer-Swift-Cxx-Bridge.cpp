@@ -21,6 +21,7 @@
 #include <NitroModules/Promise.hpp>
 #include <NitroUIRenderer/private/HybridWindowSceneSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/HybridGestureRecognizerSpecSwift.hpp>
+#include <NitroUIRenderer/private/HybridButtonSpecSwift.hpp>
 #include <NitroUIRenderer/private/HybridFontsSpecSwift.hpp>
 #include <NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp>
 #include <NitroUIRenderer/private/HybridLongPressGestureRecognizerSpec_cxx-Swift.hpp>
@@ -252,6 +253,20 @@ namespace margelo::nitro::renderer::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::renderer::HybridGestureRecognizerSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridGestureRecognizerSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::renderer::HybridButtonSpecSwift>(::NitroUIRenderer::HybridButtonSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::renderer::HybridButtonSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridButtonSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_Button_to_View(const std__shared_ptr_margelo__nitro__renderer__HybridButtonSpec_& value) {
+    return value;
   }
 
   std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_(void* NON_NULL pointer) {

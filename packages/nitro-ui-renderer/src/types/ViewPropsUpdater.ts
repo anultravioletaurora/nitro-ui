@@ -13,6 +13,8 @@ import type { TextInputHostProps } from "../components/TextInput/TextInputHost";
 import type { ListView } from "../specs/ListView.nitro";
 import type { ListHostProps } from "../components/List/ListHost";
 import type { MaskedView } from "../specs/MaskedView.nitro";
+import type { Button } from "../specs/Button.nitro";
+import type { ButtonHostProps } from "../components/Button";
 
 /** Each host name determines its native view and _public_ props. */
 export interface ViewDefinitionMap {
@@ -24,6 +26,7 @@ export interface ViewDefinitionMap {
   Image: { view: ImageView; props: ImageProps };
   TextInput: { view: TextInput; props: TextInputHostProps };
   ListView: { view: ListView; props: ListHostProps };
+  Button: { view: Button; props: ButtonHostProps };
 }
 
 export type ViewPropsMap = {

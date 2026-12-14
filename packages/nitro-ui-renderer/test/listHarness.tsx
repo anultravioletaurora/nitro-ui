@@ -213,6 +213,10 @@ const { List } = await import('../src/components/List/List')
 const { ListDataSource } = await import('../src/components/List/ListDataSource')
 
 function mount() {
+  // Hooks registered here bind to the first file that imports this module, so later files
+  // get no reset or layout mock from them. Each mount resets the fakes for its own test.
+  created.length = 0
+  Object.defineProperty(globalThis, 'nitroLayout', { value: layoutMock, configurable: true })
   const root = new FakeView('root')
   const nitroRenderer = createNitroRenderer(root)
   const counts = { portals: 0 }
@@ -258,7 +262,10 @@ function listView(): FakeListView {
   throw new Error('Expected a native list')
 }
 
-beforeEach(() => { created.length = 0 })
+beforeEach(() => {
+  created.length = 0
+  Object.defineProperty(globalThis, 'nitroLayout', { value: layoutMock, configurable: true })
+})
 
 
 export { FakeView, FakeListView, List, ListDataSource, Text, created, fakeView, listView, mount, texts }

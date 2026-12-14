@@ -44,6 +44,20 @@
         "language": "swift"
       }
     },
+    "Button": {
+      "android": {
+        "implementation": {
+          "className": "HybridButton"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridButton"
+        },
+        "language": "swift"
+      }
+    },
     "ContainerView": {
       "android": {
         "implementation": {
