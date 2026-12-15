@@ -370,12 +370,25 @@ class ViewState(
   // Screen reader focus alone leaves a plain ViewGroup unimportant for accessibility,
   // which keeps it out of the tree screen readers see, so mark it important too.
   override var accessible: Boolean
-    get() = ViewCompat.isScreenReaderFocusable(view)
+    get() = accessibleValue ?: (view is TextView)
     set(value) {
+      accessibleValue = value
       ViewCompat.setScreenReaderFocusable(view, value)
-      view.importantForAccessibility =
-        if (value) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+      updateImportantForAccessibility()
     }
+
+  // Null until the prop is set, so other accessibility props keep the view's default.
+  private var accessibleValue: Boolean? = null
+
+  private fun updateImportantForAccessibility() {
+    view.importantForAccessibility = when (accessibleValue) {
+      true -> View.IMPORTANT_FOR_ACCESSIBILITY_YES
+      // Android counts a TextView with text as important on its own, so `false` hides it, as on iOS.
+      // Other views stay automatic, so screen readers still reach their children.
+      false -> if (view is TextView) View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+      null -> View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    }
+  }
 
   override var ariaLabel: String?
     get() = view.contentDescription?.toString()
