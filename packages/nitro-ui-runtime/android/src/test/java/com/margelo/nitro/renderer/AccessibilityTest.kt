@@ -42,7 +42,7 @@ class AccessibilityTest {
   }
 
   @Test fun `accessible false hides a text from screen readers`() {
-    val label = HybridLabel.constructor()
+    val label = HybridLabel.constructor(null)
     label.text = "Decoration"
     val view = label.nativeState.view
     assertTrue(label.accessible)
@@ -59,7 +59,7 @@ class AccessibilityTest {
 
   @Test fun `accessible false leaves a container's children to screen readers`() {
     val container = createView()
-    val label = HybridLabel.constructor()
+    val label = HybridLabel.constructor(null)
     label.text = "Content"
     container.appendChild(label)
     val view = container.nativeState.view
